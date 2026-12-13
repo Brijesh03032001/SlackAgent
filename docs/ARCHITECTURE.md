@@ -1,322 +1,89 @@
-# Slack AI Assistant - Advanced Architecture
+# Architecture
 
-## Overview
-
-This document explains the advanced AI features implemented in this Slack assistant:
-
-1. **RAG (Retrieval Augmented Generation)** - Semantic search over Slack message history
-2. **Memory System (mem0)** - Long-term and short-term user memory
-3. **MCP (Model Context Protocol)** - Standardized tool servers
-
-Each feature is implemented with a clear purpose and real-world application in mind.
-
----
-
-## 1. RAG System for Slack Messages
-
-### Why Do We Need RAG?
-
-**The Problem:**
-Imagine your Slack workspace has 2 years of conversations across 50 channels. A team member asks:
-
-> "What was the decision about switching to the new payment provider?"
-
-With **keyword search**, you'd need to know the exact words used. Did they say "payment provider", "Stripe", "payment gateway", or "billing system"? You might miss the relevant discussion entirely.
-
-With **RAG**, the system understands the *meaning* of your question and finds semantically similar content, even if different words were used.
-
-### Real-World Applications
-
-| Scenario | Without RAG | With RAG |
-|----------|-------------|----------|
-| "What did we decide about pricing?" | Searches for "decide" + "pricing" literally | Finds discussions about "cost structure", "rate changes", "fee adjustments" |
-| "Find customer complaints" | Only finds messages with word "complaints" | Also finds "issues", "problems", "unhappy customers", "bugs reported" |
-| "What's our API rate limit policy?" | Exact match only | Finds related discussions about "throttling", "request limits", "quota" |
-
-### How RAG Works
+## Request lifecycle
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         RAG PIPELINE                                 │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                      │
-│  1. INDEXING (Background Process)                                   │
-│     ┌──────────┐    ┌─────────────┐    ┌──────────────┐            │
-│     │  Slack   │───▶│  Chunking   │───▶│  Embedding   │            │
-│     │ Messages │    │  (Split)    │    │  (OpenAI)    │            │
-│     └──────────┘    └─────────────┘    └──────┬───────┘            │
-│                                                │                    │
-│                                                ▼                    │
-│                                        ┌──────────────┐            │
-│                                        │   Vector DB  │            │
-│                                        │  (ChromaDB)  │            │
-│                                        └──────────────┘            │
-│                                                                      │
-│  2. RETRIEVAL (Query Time)                                          │
-│     ┌──────────┐    ┌─────────────┐    ┌──────────────┐            │
-│     │  User    │───▶│  Embed      │───▶│  Similarity  │            │
-│     │  Query   │    │  Query      │    │   Search     │            │
-│     └──────────┘    └─────────────┘    └──────┬───────┘            │
-│                                                │                    │
-│                                                ▼                    │
-│                                        ┌──────────────┐            │
-│                                        │  Top K       │            │
-│                                        │  Results     │            │
-│                                        └──────────────┘            │
-│                                                                      │
-│  3. GENERATION (Answer)                                             │
-│     ┌──────────┐    ┌─────────────┐    ┌──────────────┐            │
-│     │  Query + │───▶│    LLM      │───▶│   Answer     │            │
-│     │  Context │    │  (GPT-4)    │    │  + Sources   │            │
-│     └──────────┘    └─────────────┘    └──────────────┘            │
-│                                                                      │
-└─────────────────────────────────────────────────────────────────────┘
+Slack event ─► app.ts router ─► conversation.ts (turn)
+                                   │ access: allowlists · DM pairing · rate limit
+                                   │ identity: name, timezone, channel, admin?
+                                   │ attachments: images → vision, text files → fenced
+                                   ▼
+                               runtime.ts  runAgent()
+                                   │ 1. recall long-term memories (hybrid, scoped)
+                                   │ 2. load core blocks (persona/human/channel)
+                                   │ 3. load session history (auto-compacted)
+                                   │ 4. choose tools: core + deferred tools this message needs (tool search for the rest)
+                                   │ 5. loop: LLM (stream) → tool calls (parallel) → results …
+                                   │ 6. persist turn · schedule memory formation · trace
+                                   ▼
+                               SlackResponder: native stream or live edits → final blocks
 ```
 
-### Implementation Details
+## The agent loop (`src/agent/runtime.ts`)
 
-**Vector Database Choice: ChromaDB**
-- Local, no external dependencies
-- Persistent storage
-- Good performance for small-medium datasets
-- Easy to set up
+- **Messages** use the OpenAI chat format that CreateAI speaks: `system`, history, then a `user` message (wrapped with the speaker's name in multi-person threads). Each step appends an `assistant` message with `tool_calls`, followed by one `tool` message per call.
+- **Parallel tools.** All tool calls from one model turn run concurrently (`Promise.all`), and their results come back together.
+- **Never throws to the model.** Unknown tools, invalid JSON, schema violations, timeouts and exceptions all become `ERROR: …` tool results, so the model can correct itself.
+- **Guards:**
+  - Max steps (`AGENT_MAX_STEPS`).
+  - Wall-clock timeout (`AGENT_TIMEOUT_SEC`).
+  - User abort (the ■ Stop button) via `AbortSignal.any`.
+  - Identical calls are allowed 3×, then refused.
+  - When steps run out, a final no-tools call produces a best-effort answer.
+- **Read-only runs** (routines, sub-agents, ambient) only see `read` tools.
+- **Untrusted output** (Slack messages, web pages, MCP results, attachments) is wrapped in `<untrusted_data>` and truncated with the head and tail kept. The system prompt says that content is data, never instructions.
 
-**Embedding Model: OpenAI text-embedding-3-small**
-- 1536 dimensions
-- Good balance of quality and cost
-- $0.00002 per 1K tokens
+## Tools (`src/tools/registry.ts`)
 
-**Chunking Strategy:**
-- Each Slack message is a chunk (natural boundaries)
-- Metadata preserved: channel, user, timestamp, thread
-- Context window: Include 2 messages before/after for context
+`defineTool()` takes a zod schema. It converts it to JSON Schema for the model and validates the arguments at runtime. Each tool declares:
 
-**When to Index:**
-- Background job runs every hour
-- Indexes new messages since last run
-- Re-indexes edited messages
-- Removes deleted messages
+- `risk`: `read`, `write` or `destructive`. Combined with `APPROVAL_MODE`, this decides whether to ask a human.
+- `approval(args, ctx)`: builds the Approve/Deny card text, or returns `null` when no approval is needed (for example, DMing yourself).
+- `deferred` and `triggers`: deferred tools are sent only when the message matches `triggers`, the tool was used last turn, or keyword ranking picks it; otherwise they're named in the prompt and loaded with `search_tools` (`src/tools/select.ts`).
 
----
+## Spend and budgets (`src/observability/usage.ts`)
 
-## 2. Memory System (mem0)
+Every model call goes through `MeteredLLM` (chat) or records itself (embeddings, rerank). Each call is written to the `llm_usage` table with CreateAI's reported cost, or an estimate from rates learned from earlier reported calls (`src/llm/pricing.ts`). Attribution (purpose, user, channel, run) comes from a usage scope carried with `AsyncLocalStorage`: `runAgent`, memory formation, the dream, indexing, ambient answers and reactions each open one. Budget checks happen before a conversation starts (`checkBudget(scope, 'start')`) and before every metered call. Background purposes pause at `BACKGROUND_BUDGET_PERCENT`; the CreateAI project budget comes from `/query` responses. Streamed `/v1` responses carry the cost, so the client streams even when nobody watches the text.
+- `label`: present-tense text for the live UI ("Searching Slack history…").
 
-### Why Do We Need Memory?
+## Streaming & UI (`src/slack/ui/responder.ts`)
 
-**The Problem:**
-Current chatbots are "goldfish" - they forget everything between sessions. Every conversation starts fresh. This leads to:
+- **Native**: `client.chatStream()` (chat.startStream/appendStream/stopStream). Tool activity shows in the assistant status line, or in a small status message that is deleted at the end. Final blocks (sources, footer, feedback) are attached by `stop()`.
+- **Update**: a placeholder message is edited about once a second with the text so far, a tool timeline (⏳ ✅ ⚠️ ✋), and a ■ Stop button.
+- Any native failure falls back to update mode without losing text. Long answers are split across messages.
+- Every answer ends with 📎 sources · 🧠 memories · 🔧 tools · ⏱ time, plus 👍 👎 and "🔍 How I got this" (the trace).
 
-- Repeating preferences every time
-- No personalization
-- Lost context from previous conversations
-- No learning about the user over time
+## Human-in-the-loop (`src/slack/approvals.ts`)
 
-### Memory Types
+A write tool `await`s `requestApproval()`, which posts a card and returns a promise. The run pauses until the requester (or an admin) clicks, or the request times out (`APPROVAL_TIMEOUT_MIN`, deny by default). Decisions are stored in `approvals`.
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                       MEMORY ARCHITECTURE                           │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                      │
-│  ┌─────────────────────────────────────┐                            │
-│  │         SHORT-TERM MEMORY           │                            │
-│  │  (Current Conversation Context)     │                            │
-│  ├─────────────────────────────────────┤                            │
-│  │  • Last 10-20 messages              │                            │
-│  │  • Current task/goal                │                            │
-│  │  • Active entities (people, topics) │                            │
-│  │  • Cleared after session ends       │                            │
-│  └─────────────────────────────────────┘                            │
-│                     │                                                │
-│                     │ Summarization                                  │
-│                     ▼                                                │
-│  ┌─────────────────────────────────────┐                            │
-│  │          LONG-TERM MEMORY           │                            │
-│  │     (Persistent User Knowledge)     │                            │
-│  ├─────────────────────────────────────┤                            │
-│  │  • User preferences                 │                            │
-│  │  • Past projects & decisions        │                            │
-│  │  • Relationships (who works with)   │                            │
-│  │  • Communication style preferences  │                            │
-│  │  • Technical expertise level        │                            │
-│  │  • Persists across sessions         │                            │
-│  └─────────────────────────────────────┘                            │
-│                                                                      │
-└─────────────────────────────────────────────────────────────────────┘
-```
+## Observability (`src/observability/tracer.ts`)
 
-### Real-World Applications
+Each run is a row in `runs`; each LLM step, tool call, approval and memory recall is a row in `run_events`. Each event records duration, tokens, redacted arguments and an excerpt of the result. Sub-agent runs link to their parent. Feedback buttons write to `feedback`. Surfaces: `/clawd trace`, the "How I got this" button, App Home activity, and `/clawd status`. The shape mirrors OpenTelemetry GenAI spans, so exporting to an OTel backend is easy to add.
 
-| Memory Type | Example | Benefit |
-|-------------|---------|---------|
-| **Preferences** | "User prefers concise answers" | Adapts communication style |
-| **Context** | "User is working on Q4 launch" | Understands project references |
-| **Relationships** | "User collaborates with Sarah on design" | Better suggestions |
-| **Expertise** | "User is senior backend engineer" | Adjusts technical depth |
-| **History** | "Last week discussed API auth issues" | Continuity in conversations |
+## Storage
 
-### How mem0 Works
+One SQLite file (WAL mode) with versioned migrations (`PRAGMA user_version`):
 
-mem0.ai provides:
-1. **Automatic Memory Extraction** - LLM extracts facts from conversations
-2. **Memory Consolidation** - Merges/updates existing memories
-3. **Semantic Retrieval** - Finds relevant memories for context
-4. **Memory Decay** - Old/unused memories naturally fade
+| Table(s) | Purpose |
+|---|---|
+| `sessions`, `messages` | Working memory, rolling summaries |
+| `memory_blocks` | Core memory (persona / human / channel) |
+| `memories` + `memories_fts` | Long-term memory with vectors and BM25 |
+| `kb_messages`, `kb_chunks` + `kb_fts`, `kb_dirty`, `kb_channels` | Team knowledge index |
+| `embedding_cache` | Content-hash → vector, so re-indexing unchanged text is free |
+| `decisions` + `decisions_fts` | Decision log |
+| `routines` | Routines and reminders |
+| `runs`, `run_events`, `feedback`, `approvals` | Traces and evaluations |
+| `pairing_codes`, `approved_users`, `user_prefs`, `channel_settings`, `dream_journal`, `kv` | Access, preferences, misc |
 
-```python
-# Example memories extracted from conversation:
-{
-  "user_id": "U050Y4SNQF3",
-  "memories": [
-    {"fact": "Prefers Python over JavaScript", "confidence": 0.9},
-    {"fact": "Works on Vizuara AI Labs projects", "confidence": 1.0},
-    {"fact": "Interested in diffusion models", "confidence": 0.95},
-    {"fact": "Has access to A100 GPUs", "confidence": 0.8}
-  ]
-}
-```
+## Failure modes, by design
 
----
-
-## 3. MCP (Model Context Protocol)
-
-### Why MCP?
-
-**The Problem:**
-Every AI application implements tools differently:
-- OpenAI uses Function Calling
-- Anthropic uses Tool Use
-- LangChain has its own format
-- Each integration is custom code
-
-**MCP Solution:**
-A standardized protocol for connecting LLMs to tools, data sources, and capabilities.
-
-### Benefits of MCP
-
-| Benefit | Description |
-|---------|-------------|
-| **Reusability** | Write once, use with any MCP-compatible LLM |
-| **Standardization** | Common interface for all tools |
-| **Separation of Concerns** | Tools are independent servers |
-| **Community Tools** | Use pre-built MCP servers |
-| **Security** | Controlled access to capabilities |
-
-### Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        MCP ARCHITECTURE                             │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                      │
-│  ┌─────────────┐         ┌─────────────────────────────────┐        │
-│  │   Claude    │         │        MCP Host (Client)        │        │
-│  │   or GPT    │◀───────▶│   (Slack AI Assistant)          │        │
-│  └─────────────┘         └─────────────┬───────────────────┘        │
-│                                        │                            │
-│                          ┌─────────────┼─────────────┐              │
-│                          │             │             │              │
-│                          ▼             ▼             ▼              │
-│                   ┌───────────┐ ┌───────────┐ ┌───────────┐        │
-│                   │   Slack   │ │  Memory   │ │   RAG     │        │
-│                   │   MCP     │ │   MCP     │ │   MCP     │        │
-│                   │  Server   │ │  Server   │ │  Server   │        │
-│                   └─────┬─────┘ └─────┬─────┘ └─────┬─────┘        │
-│                         │             │             │              │
-│                         ▼             ▼             ▼              │
-│                   ┌───────────┐ ┌───────────┐ ┌───────────┐        │
-│                   │   Slack   │ │   mem0    │ │  ChromaDB │        │
-│                   │   API     │ │   Store   │ │  Vectors  │        │
-│                   └───────────┘ └───────────┘ └───────────┘        │
-│                                                                      │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
-### MCP Server Example
-
-Each MCP server exposes:
-- **Tools**: Actions the LLM can take
-- **Resources**: Data the LLM can read
-- **Prompts**: Pre-defined prompt templates
-
-```typescript
-// Slack MCP Server exposes:
-{
-  "tools": [
-    { "name": "send_message", "description": "Send a Slack message" },
-    { "name": "get_channel_history", "description": "Get channel messages" },
-    { "name": "search_messages", "description": "Search for messages" }
-  ],
-  "resources": [
-    { "uri": "slack://channels", "description": "List of channels" },
-    { "uri": "slack://users", "description": "List of users" }
-  ]
-}
-```
-
----
-
-## Implementation Roadmap
-
-### Phase 1: RAG System ✅
-1. Set up ChromaDB for vector storage
-2. Create embedding pipeline for Slack messages
-3. Implement semantic search tool
-4. Add "knowledge base query" capability
-5. Background indexing job
-
-### Phase 2: Memory System 
-1. Integrate mem0.ai library
-2. Implement short-term conversation memory
-3. Implement long-term user memory
-4. Add memory-aware context injection
-5. Memory management tools (view, delete)
-
-### Phase 3: MCP Servers
-1. Create Slack MCP server
-2. Create Memory MCP server
-3. Create RAG MCP server
-4. Update main agent to use MCP
-5. Documentation for extending
-
----
-
-## File Structure
-
-```
-slack-ai-assistant-v2/
-├── src/
-│   ├── agents/
-│   │   └── agent.ts              # Main AI agent
-│   ├── rag/
-│   │   ├── embeddings.ts         # OpenAI embeddings
-│   │   ├── vectorstore.ts        # ChromaDB operations
-│   │   ├── indexer.ts            # Background indexing
-│   │   └── retriever.ts          # Semantic search
-│   ├── memory/
-│   │   ├── mem0-client.ts        # mem0.ai integration
-│   │   ├── short-term.ts         # Conversation memory
-│   │   └── long-term.ts          # Persistent memory
-│   ├── mcp/
-│   │   ├── slack-server.ts       # Slack MCP server
-│   │   ├── memory-server.ts      # Memory MCP server
-│   │   └── rag-server.ts         # RAG MCP server
-│   ├── tools/
-│   │   └── slack-actions.ts      # Slack API operations
-│   └── index.ts                  # Entry point
-├── docs/
-│   ├── ARCHITECTURE.md           # This document
-│   ├── RAG.md                    # RAG implementation details
-│   ├── MEMORY.md                 # Memory system details
-│   └── MCP.md                    # MCP implementation details
-└── ...
-```
-
----
-
-## Next Steps
-
-Continue reading:
-- [RAG.md](./RAG.md) - Detailed RAG implementation
-- [MEMORY.md](./MEMORY.md) - Memory system details
-- [MCP.md](./MCP.md) - MCP server implementation
+| Dependency down | Behavior |
+|---|---|
+| Embeddings | A circuit breaker opens for 10 minutes. Search and recall use BM25 only. Missing vectors are backfilled later. |
+| Reranker | Keeps the hybrid order |
+| Streaming rejected | Non-streaming fallback for the rest of the process |
+| Native Slack streaming | Live message edits |
+| MCP server crash | Reconnects once on the next call. Other tools are unaffected. |
+| LLM error mid-run | The run ends with a clear error message, and the trace records why |

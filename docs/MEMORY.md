@@ -1,267 +1,70 @@
-# Memory System (mem0 Integration)
+# Memory
 
-## What is mem0?
-
-mem0 is an intelligent memory layer for AI applications. It automatically extracts, stores, and retrieves relevant facts from conversations, enabling personalized AI experiences.
-
----
-
-## Why Memory for a Slack Bot?
-
-### The Problem: Goldfish Memory
-
-Without memory, every conversation starts fresh:
+ClawdBot's memory works like a teammate's: some things are always top of mind, some come back when they're relevant, procedures are practiced skills, and sleep consolidates it all.
 
 ```
-Day 1:
-User: I'm working on the Q4 launch project
-Bot: Great! How can I help with that?
-
-Day 2:
-User: Any updates on the project?
-Bot: Which project are you referring to?  ← Forgot everything!
+┌──────────────────────── always in context ─────────────────────────┐
+│ CORE BLOCKS  persona (team-wide) · human (per person) · channel    │  ← agent edits via core_memory_update
+└────────────────────────────────────────────────────────────────────┘
+┌──────────────────────── recalled per message ──────────────────────┐
+│ LONG-TERM MEMORIES  facts · preferences · events · decisions ·     │  ← hybrid recall, top 8 injected
+│                     reflections · procedures   (scoped, temporal)  │
+└────────────────────────────────────────────────────────────────────┘
+┌──────────────────────── loaded on demand ──────────────────────────┐
+│ SKILLS  SKILL.md procedures (built-in + learned)                   │  ← use_skill / create_skill
+└────────────────────────────────────────────────────────────────────┘
+┌──────────────────────── this conversation ─────────────────────────┐
+│ WORKING MEMORY  recent turns + rolling summary (auto-compaction)   │
+└────────────────────────────────────────────────────────────────────┘
 ```
 
-### With Memory:
+## Writing memories
 
-```
-Day 1:
-User: I'm working on the Q4 launch project
-Bot: Great! How can I help with that?
-[Memory stored: "User is working on Q4 launch project"]
+1. **Explicit**: the `remember` tool ("remember that I prefer bullets"), or 🧠 reactions, which distill a message into one self-contained fact.
+2. **Automatic memory formation** (`memory/extractor.ts`): about 12 s after a conversation goes quiet, a fast model reads the new exchanges *plus the most related existing memories* and emits operations:
+   - `add` for a new durable fact
+   - `update` when a fact changed: the old memory is **invalidated** and linked to the new one through `superseded_by`
+   - `invalidate` when something is no longer true
+   - `profile` for a salient identity fact that goes into the `human` block
+3. **Pre-compaction flush**: when a long conversation is compacted, the turns leaving the window are sent to memory formation first, so nothing important is lost.
 
-Day 2:
-User: Any updates on the project?
-Bot: I remember you're working on the Q4 launch. Let me check...
-```
+Guardrails:
+- Secrets are redacted before storage, and statements that contain secrets are refused.
+- Sensitive categories (health, finances, student records, IDs) are excluded by instruction.
+- Anything said in a DM can only become a personal (`user`) memory.
+- The model can only update or invalidate memories that the person can see.
+- **Incognito** (`/clawd incognito on`) stops all writes for that person.
 
----
+## Recall scoring
 
-## Memory Types
+For each message, `searchMemories()` scores the memories this person may see:
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                     MEMORY ARCHITECTURE                          │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │              SHORT-TERM MEMORY (Session)                  │   │
-│  ├──────────────────────────────────────────────────────────┤   │
-│  │  • Recent conversation history                            │   │
-│  │  • Current task context                                   │   │
-│  │  • Cleared when session ends                              │   │
-│  │  • Stored in SQLite (existing)                            │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                           │                                      │
-│                           │ Summarization                        │
-│                           ▼                                      │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │              LONG-TERM MEMORY (mem0)                      │   │
-│  ├──────────────────────────────────────────────────────────┤   │
-│  │  • User preferences (timezone, communication style)       │   │
-│  │  • Projects they're working on                            │   │
-│  │  • Technical expertise level                              │   │
-│  │  • Relationships (who they work with)                     │   │
-│  │  • Past decisions and context                             │   │
-│  │  • Persists across sessions (via mem0)                    │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
-```
+1. **Lexical**: FTS5 BM25 over memory text (porter stemming).
+2. **Semantic**: cosine similarity of CreateAI embeddings (vectors are L2-normalized, so it's a dot product).
+3. **Fusion**: Reciprocal Rank Fusion (`k = 60`), blended with the raw cosine.
+4. **Final score** = `0.6·relevance + 0.2·recency + 0.2·importance/10`, where recency = `0.5^(age / half-life)` and the half-life depends on kind: preference 180 d, procedure 365 d, decision 120 d, fact 90 d, reflection 60 d, event 14 d. Age counts from the last time the memory was *used*, so frequently useful memories stay fresh.
 
----
+## Privacy scopes
 
-## How mem0 Works
+| Scope | Visible to | Typical source |
+|---|---|---|
+| `user` | Only that person, in any conversation with them | Preferences, role, anything from a DM |
+| `channel` | Anyone, but only inside that channel | Project facts, private-channel knowledge |
+| `team` | Everyone | Decisions, conventions, 🧠-saved public messages |
 
-### 1. Automatic Fact Extraction
+**Audience rule:** in shared channels and group threads, others can read the reply, so a person's `user` memories are recalled only when they describe *how* that person likes things (`preference`, `procedure`). Personal facts stay out of public replies. In a DM, everything about that person is available.
 
-mem0 uses an LLM to extract facts from conversations:
+## Sleep-time consolidation ("dreaming")
 
-```
-Conversation:
-User: "I'm Alex, a senior engineer working on the payment system"
-Bot: "Nice to meet you Alex! How can I help?"
+`memory/consolidator.ts` runs nightly (`DREAM_CRON`, default 03:00), or on demand with `/clawd dream` or `npm run dream`. It only processes memory spaces that changed since the last dream, and makes at most 24 LLM calls per night:
 
-mem0 extracts:
-- Name is Alex
-- Role is senior engineer
-- Working on payment system
-```
+1. **Forget**: archive memories with importance ≤ 3 that were never used in 60 days, old low-importance events, and long-superseded facts.
+2. **Merge**: cluster near-duplicates (cosine ≥ 0.9, same kind) into one statement. The originals are invalidated and linked.
+3. **Reflect**: rewrite the person's or channel's profile block from their top memories, and add up to 3 *new* higher-level insights (`reflection`).
+4. **Journal**: write a first-person summary that appears on App Home.
 
-### 2. Memory Consolidation
+## Controls
 
-mem0 intelligently merges and updates memories:
-
-```
-Old memory: "User is working on payment system"
-New info: "User finished payment system, now on notifications"
-
-Result: "User completed payment system, currently working on notifications"
-```
-
-### 3. Semantic Retrieval
-
-When you ask a question, mem0 finds relevant memories:
-
-```
-Query: "What should I focus on today?"
-
-Relevant memories retrieved:
-- "User is working on notifications feature"
-- "Deadline is Friday"
-- "User prefers morning deep work"
-
-Bot can now give personalized advice!
-```
-
----
-
-## Implementation
-
-### Memory Flow
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        MESSAGE FLOW                              │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  User Message                                                    │
-│       │                                                          │
-│       ▼                                                          │
-│  ┌─────────────┐                                                 │
-│  │ Retrieve    │ ← Get relevant memories for this user          │
-│  │ Memories    │                                                 │
-│  └─────┬───────┘                                                 │
-│        │                                                          │
-│        ▼                                                          │
-│  ┌─────────────┐                                                 │
-│  │ Build       │ ← Add memories to system prompt                │
-│  │ Context     │                                                 │
-│  └─────┬───────┘                                                 │
-│        │                                                          │
-│        ▼                                                          │
-│  ┌─────────────┐                                                 │
-│  │ LLM         │ ← Generate response with context               │
-│  │ Response    │                                                 │
-│  └─────┬───────┘                                                 │
-│        │                                                          │
-│        ▼                                                          │
-│  ┌─────────────┐                                                 │
-│  │ Store       │ ← Extract and save new memories                │
-│  │ Memories    │                                                 │
-│  └─────────────┘                                                 │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-### API Usage
-
-```typescript
-import { Memory } from 'mem0ai/oss';
-
-// Initialize
-const memory = new Memory();
-
-// Add memories from conversation
-await memory.add([
-  { role: 'user', content: "I prefer concise responses" },
-  { role: 'assistant', content: "Got it, I'll keep things brief!" }
-], { userId: 'U12345' });
-
-// Search memories
-const results = await memory.search(
-  "What are the user's preferences?",
-  { userId: 'U12345' }
-);
-
-// Get all memories for a user
-const allMemories = await memory.getAll({ userId: 'U12345' });
-
-// Delete a memory
-await memory.delete(memoryId);
-```
-
----
-
-## Real-World Use Cases
-
-| Use Case | Memory Stored | Benefit |
-|----------|---------------|---------|
-| Communication style | "User prefers detailed explanations" | Adapts response depth |
-| Projects | "Working on Q4 launch until Dec 15" | Relevant context |
-| Expertise | "Senior backend engineer, Python expert" | Appropriate technical level |
-| Preferences | "Uses VS Code, prefers TypeScript" | Better recommendations |
-| Relationships | "Reports to Sarah, works with Mike" | Understands team dynamics |
-
----
-
-## Example Conversations
-
-### Without Memory:
-```
-User: Hey, any tips for my presentation?
-Bot: What presentation? Could you give me more context?
-```
-
-### With Memory:
-```
-User: Hey, any tips for my presentation?
-Bot: For your board presentation on Q4 metrics next week? 
-     Based on your preference for data-driven slides, 
-     I'd suggest leading with the revenue charts...
-
-[Memories used:
- - "Has board presentation next week"
- - "Presenting Q4 metrics"
- - "Prefers data-driven presentations"]
-```
-
----
-
-## Configuration
-
-```env
-# Memory Configuration
-MEMORY_ENABLED=true
-
-# mem0 can run locally (default) or use their cloud API
-# For cloud: MEM0_API_KEY=your-api-key
-
-# OpenAI is used for memory extraction
-OPENAI_API_KEY=sk-...
-```
-
----
-
-## Privacy Considerations
-
-1. **User Control**: Users can ask to see/delete their memories
-2. **Scope**: Memories are per-user, not shared across users
-3. **Retention**: Can set memory expiration policies
-4. **Transparency**: Bot can explain what it remembers
-
----
-
-## Tools Added
-
-| Tool | Description |
-|------|-------------|
-| `get_my_memories` | Show user what the bot remembers about them |
-| `forget_about` | Delete specific memories |
-| `remember_this` | Explicitly store something |
-
----
-
-## Limitations
-
-1. **Extraction Quality**: Depends on LLM quality
-2. **Storage**: Local storage limited by disk space
-3. **Latency**: Memory retrieval adds ~100-200ms
-4. **Cost**: Uses OpenAI API for extraction
-
----
-
-## Next Steps
-
-- See [ARCHITECTURE.md](./ARCHITECTURE.md) for overall system design
-- See [MCP.md](./MCP.md) for Model Context Protocol integration
+- App Home lists your profile and memories, each with a **Forget** button, plus an incognito toggle and **Forget everything about me**.
+- In chat: "What do you remember about me?", "Forget X", "Update my profile: …"
+- `/clawd memory`, `/clawd forget-me`, `/clawd incognito on|off`

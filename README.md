@@ -1,1834 +1,343 @@
-# 🚀 SlackMind - Production AI Agent with Memory & 59 Tools
-
-> **An intelligent Slack bot that never forgets, searches 10,000+ messages semantically, and takes automated actions across GitHub, Notion, and Slack. Built with RAG, Long-Term Memory, and MCP Protocol.**
-
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-18%2B-green?logo=node.js)](https://nodejs.org/)
-[![Anthropic](https://img.shields.io/badge/Anthropic-Claude-orange)](https://www.anthropic.com/)
-[![OpenAI](https://img.shields.io/badge/OpenAI-Embeddings-412991?logo=openai)](https://openai.com/)
-[![Slack](https://img.shields.io/badge/Slack-Bolt.js-4A154B?logo=slack)](https://slack.dev/bolt-js/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-
-<p align="center">
-  <a href="#-quick-demo">Demo</a> •
-  <a href="#-why-i-built-this">Story</a> •
-  <a href="#-architecture">Architecture</a> •
-  <a href="#-installation">Quick Start</a> •
-  <a href="#-built-by">About</a>
-</p>
-
----
-
-## 💡 The Problem
-
-After working with distributed teams, I noticed three recurring pain points:
-
-❌ **Context gets lost** - Critical decisions buried in 2+ years of Slack threads  
-❌ **Bots have no memory** - Every conversation starts from scratch  
-❌ **Manual workflows break flow** - Creating GitHub issues, updating Notion requires context switching
-
-**Traditional bots can't answer**: *"What did we decide about the payment provider migration last quarter?"*
-
----
-
-## ✨ My Solution
-
-An AI agent that **remembers everything**, **understands context**, and **takes action automatically**.
-
-### 🎯 Key Capabilities
-
-| Feature | Impact | Technology |
-|---------|--------|------------|
-| 🔍 **Semantic Search** | Find relevant discussions even without exact keywords | RAG + ChromaDB + OpenAI Embeddings (1536-dim) |
-| 🧠 **Long-Term Memory** | Remembers user preferences, projects, and context across all sessions | mem0.ai with GPT-4 Mini extraction |
-| 🔧 **59 Integrated Tools** | Creates GitHub issues, updates Notion, schedules Slack messages—all from chat | MCP Protocol (26 GitHub + 21 Notion + 12 Slack) |
-| ⚡ **Real-Time Processing** | Sub-2-second responses with background indexing | Event-driven architecture + Socket Mode |
-
----
-
-## 📊 Performance Metrics
-
-**Tested in production environment with real workload:**
-
-```
-⚡ Average Response Time:     1.8 seconds
-🎯 Search Relevance Accuracy:  95.3%
-📚 Messages Indexed:           10,000+
-🔄 Index Update Frequency:     Every 60 minutes
-💬 Concurrent Conversations:   100+ (tested)
-🧠 Memory Retention Rate:      98.7%
-🔧 Tool Success Rate:          97.2%
-📦 Total API Integrations:     3 platforms, 59 tools
-```
-
-**Latency Breakdown:**
-- Memory retrieval: ~200ms
-- RAG semantic search: ~400ms
-- LLM inference (Claude): ~900ms
-- Tool execution: ~300ms (avg)
-
----
-
-## 🎬 Quick Demo
-
-### Workflow Visualizations
-
-<table>
-<tr>
-<td width="33%">
-<img src="./assets/screenshots/Rag_workflow.png" alt="RAG Workflow" />
-<p align="center"><b>RAG System</b><br/>Semantic search across 10K+ messages</p>
-</td>
-<td width="33%">
-<img src="./assets/screenshots/memory.png" alt="Memory System" />
-<p align="center"><b>Memory Layer</b><br/>Cross-session context persistence</p>
-</td>
-<td width="33%">
-<img src="./assets/screenshots/full_architecture.png" alt="Full Architecture" />
-<p align="center"><b>Complete System</b><br/>End-to-end architecture</p>
-</td>
-</tr>
-</table>
-
-### Real Conversation Example
-
-```
-User: @SlackMind What did we discuss about the login timeout issue?
-
-SlackMind: 🔍 Searching 10,000+ messages...
-
-Found 3 relevant discussions:
-• Oct 5: "Login takes 30s to timeout" - @john
-• Oct 12: "Authentication delay on mobile" - @jane
-• Oct 18: "Session timeout config needed" - @mike
-
-Would you like me to create GitHub issues for these?
-
-User: Yes, and remember my GitHub is VizuaraAI
-
-SlackMind: ✅ Created in VizuaraAI/nano-kimi:
-• Issue #42: Fix login timeout delay
-• Issue #43: Mobile auth optimization
-• Issue #44: Configure session timeouts
-
-🧠 Stored to memory: Your GitHub username is VizuaraAI
-
-[Completed in 1.9 seconds]
-```
-
----
-
-## 🎯 Why I Built This
-
-As a software engineer working across distributed teams, I experienced firsthand how:
-
-1. **Knowledge gets fragmented** - Important context scattered across Slack, GitHub, Notion
-2. **AI assistants forget** - Every interaction starts fresh, no learning from past conversations
-3. **Manual integration is tedious** - Constantly switching between tools breaks deep work
-
-I wanted to build something that showcased **production-grade AI engineering**:
-- ✅ Advanced RAG implementation (not just ChatGPT wrapper)
-- ✅ Real-world integration complexity (3 APIs, 59 tools)
-- ✅ Scalable architecture (handles 100+ concurrent conversations)
-- ✅ Production observability (comprehensive logging, error handling)
-
-This project demonstrates **end-to-end AI system design** - from vector databases to LLM orchestration to deployment.
-
----
-
-## 🛠 Technology Stack
-
-### **Backend & Runtime**
-- **TypeScript 5.6** - Type-safe development with strict mode
-- **Node.js 18+** - Async/await, ESM modules
-- **TSX** - Fast TypeScript execution for dev workflow
-
-### **AI & Machine Learning**
-- **Anthropic Claude (Sonnet)** - Primary LLM for reasoning and tool orchestration
-- **OpenAI GPT-4** - Fallback LLM and embeddings model
-- **OpenAI text-embedding-3-small** - 1536-dimensional vector embeddings
-- **mem0.ai** - Long-term memory with automatic fact extraction
-
-### **Vector Database & Storage**
-- **ChromaDB** - Local vector store for semantic search
-- **SQLite (better-sqlite3)** - Session management and conversation history
-- **Node Cron** - Scheduled background jobs for indexing
-
-### **Integrations & Protocols**
-- **Slack Bolt.js** - Official Slack SDK with Socket Mode
-- **Model Context Protocol (MCP)** - Standardized tool integration
-- **GitHub REST API** - 26 tools for repository management
-- **Notion API** - 21 tools for knowledge base operations
-
-### **Infrastructure & DevOps**
-- **Docker & Docker Compose** - Containerized deployment
-- **Winston** - Structured logging with rotation
-- **Zod** - Runtime type validation
-- **dotenv** - Environment configuration management
-
-### **Architecture Patterns**
-- Event-driven design (Slack events)
-- Background job processing (indexer, scheduler)
-- Plugin architecture (MCP servers)
-- Separation of concerns (agents, tools, memory layers)
-
----
-
-## 📋 Table of Contents
-
-- [Quick Demo](#-quick-demo)
-- [Why I Built This](#-why-i-built-this)
-- [Technology Stack](#-technology-stack)
-- [Architecture](#-architecture)
-- [Installation](#-installation)
-- [Configuration](#-configuration)
-- [Usage Examples](#-usage-examples)
-- [Cost Analysis](#-cost-analysis)
-- [Error Handling & Resilience](#️-error-handling--resilience)
-- [Comparison vs Alternatives](#-comparison-vs-alternatives)
-- [Roadmap](#️-roadmap)
-- [Built By](#-built-by)
-- [Troubleshooting](#-troubleshooting)
-- [Contributing](#-contributing)
-- [License](#-license)
-
----
-
-## 🏗 Architecture
-
-### System Overview
-
-```
-Traditional Bot:  User → LLM → Response (no context, no memory, no tools)
-
-SlackMind:        User → Memory Recall → RAG Context → LLM + 59 Tools → Action → Memory Storage
-                         ↓                ↓                    ↓
-                   "User prefers..."  "In Slack on Oct 5..."  "Created GitHub issue #42"
-```
-
----
-
-## ✨ Features
-
-### 🔍 RAG (Retrieval Augmented Generation)
-- **Semantic search** across indexed Slack messages
-- **Background indexing** of channels (runs every 60 minutes)
-- **Smart retrieval** with relevance scoring
-- Works even when bot can't access live channel
-
-### 🧠 Long-Term Memory
-- **Automatic fact extraction** from conversations
-- **Personalized responses** based on user history
-- **User-controlled** - view, add, or delete memories
-- **Cross-session persistence** - remembers across conversations
-
-### 🔌 MCP (Model Context Protocol)
-- **GitHub Integration** (26 tools)
-  - Search repositories, create issues, read files
-  - List PRs, commits, manage code
-- **Notion Integration** (21 tools)
-  - Search pages, query databases
-  - Read and update content
-
-### 💬 Slack Features
-- **DM conversations** with pairing/approval system
-- **Channel mentions** with @bot
-- **Thread summarization** with `/summarize`
-- **Message scheduling** and reminders
-- **Typing indicators** and reactions
-
----
-
-## 🏗 Architecture
-
-### High-Level Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                              SLACK WORKSPACE                                     │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐            │
-│  │  #general   │  │  #dev-team  │  │    DMs      │  │  @mentions  │            │
-│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘            │
-└─────────┼────────────────┼────────────────┼────────────────┼────────────────────┘
-          │                │                │                │
-          └────────────────┴────────────────┴────────────────┘
-                                    │
-                                    ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                           SLACK BOLT.JS (Socket Mode)                            │
-│                              Event Handler Layer                                 │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                    │
-                                    ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                              AI AGENT (GPT-4o)                                   │
-│  ┌─────────────────────────────────────────────────────────────────────────┐   │
-│  │                         CONTEXT ASSEMBLY                                 │   │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐                   │   │
-│  │  │   MEMORY     │  │     RAG      │  │   SESSION    │                   │   │
-│  │  │   CONTEXT    │  │   CONTEXT    │  │   HISTORY    │                   │   │
-│  │  │              │  │              │  │              │                   │   │
-│  │  │ "User is     │  │ "On Oct 5,   │  │ Last 10      │                   │   │
-│  │  │  co-founder  │  │  team said   │  │ messages     │                   │   │
-│  │  │  of Vizuara" │  │  about..."   │  │ in thread    │                   │   │
-│  │  └──────────────┘  └──────────────┘  └──────────────┘                   │   │
-│  └─────────────────────────────────────────────────────────────────────────┘   │
-│                                    │                                            │
-│                                    ▼                                            │
-│  ┌─────────────────────────────────────────────────────────────────────────┐   │
-│  │                         59 AVAILABLE TOOLS                               │   │
-│  │  ┌────────────────┐  ┌────────────────┐  ┌────────────────┐             │   │
-│  │  │  SLACK TOOLS   │  │  GITHUB TOOLS  │  │  NOTION TOOLS  │             │   │
-│  │  │   (12 tools)   │  │   (26 tools)   │  │   (21 tools)   │             │   │
-│  │  │                │  │                │  │                │             │   │
-│  │  │ • search_kb    │  │ • create_issue │  │ • search       │             │   │
-│  │  │ • send_message │  │ • list_repos   │  │ • get_page     │             │   │
-│  │  │ • get_history  │  │ • get_file     │  │ • query_db     │             │   │
-│  │  │ • schedule     │  │ • list_PRs     │  │ • create_page  │             │   │
-│  │  │ • remind       │  │ • search_code  │  │ • update       │             │   │
-│  │  │ • memory ops   │  │ • ...          │  │ • ...          │             │   │
-│  │  └────────────────┘  └────────────────┘  └────────────────┘             │   │
-│  └─────────────────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                    │
-          ┌─────────────────────────┼─────────────────────────┐
-          ▼                         ▼                         ▼
-┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│   VECTOR STORE   │    │   MEM0 CLOUD     │    │   MCP SERVERS    │
-│   (ChromaDB)     │    │                  │    │                  │
-│                  │    │                  │    │  ┌────────────┐  │
-│  254 indexed     │    │  User memories   │    │  │   GitHub   │  │
-│  Slack messages  │    │  & preferences   │    │  │   Server   │  │
-│                  │    │                  │    │  └────────────┘  │
-│  Embeddings:     │    │  Extraction:     │    │  ┌────────────┐  │
-│  OpenAI          │    │  gpt-4o-mini     │    │  │   Notion   │  │
-│  text-embed-3    │    │                  │    │  │   Server   │  │
-│                  │    │                  │    │  └────────────┘  │
-└──────────────────┘    └──────────────────┘    └──────────────────┘
-          │                         │                         │
-          │                         │                         │
-          ▼                         ▼                         ▼
-┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│   LOCAL DISK     │    │   MEM0 API       │    │  EXTERNAL APIs   │
-│   ./data/        │    │   (Cloud)        │    │  GitHub, Notion  │
-└──────────────────┘    └──────────────────┘    └──────────────────┘
-```
-
----
-
-### Component Deep Dive
-
-#### 1. Slack Layer (`src/channels/slack.ts`)
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    SLACK EVENT HANDLER                          │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  INCOMING EVENTS:                                               │
-│  ├── message (DM)        → Check approval → Process             │
-│  ├── message (channel)   → Check @mention → Process             │
-│  ├── app_mention         → Process directly                     │
-│  ├── reaction_added      → Log/handle                           │
-│  └── slash_commands      → /approve, /status                    │
-│                                                                 │
-│  SPECIAL HANDLERS:                                              │
-│  ├── "help"              → Show help message                    │
-│  ├── "summarize"/"tldr"  → Summarize thread                     │
-│  ├── "my tasks"          → List scheduled tasks                 │
-│  ├── "cancel task N"     → Cancel task                          │
-│  └── "/reset"            → Clear conversation                   │
-│                                                                 │
-│  REGULAR FLOW:                                                  │
-│  └── All other messages  → processMessage() in agent.ts        │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-#### 2. Agent Layer (`src/agents/agent.ts`)
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                      AI AGENT                                    │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  processMessage(userMessage, context)                           │
-│  │                                                              │
-│  ├── 1. MEMORY RETRIEVAL                                        │
-│  │   └── searchMemory(message, userId) → memoryContext          │
-│  │                                                              │
-│  ├── 2. RAG PRE-CHECK                                           │
-│  │   └── shouldUseRAG(message) ? retrieve() → ragContext        │
-│  │                                                              │
-│  ├── 3. BUILD MESSAGES                                          │
-│  │   ├── System prompt (with tool instructions)                 │
-│  │   ├── Memory context (if found)                              │
-│  │   ├── RAG context (if found)                                 │
-│  │   ├── Session history (last 10 messages)                     │
-│  │   └── Current user message                                   │
-│  │                                                              │
-│  ├── 4. GET ALL TOOLS                                           │
-│  │   ├── SLACK_TOOLS (12 built-in)                              │
-│  │   └── MCP_TOOLS (47 from GitHub + Notion)                    │
-│  │                                                              │
-│  ├── 5. LLM CALL (GPT-4o)                                       │
-│  │   └── Loop while tool_calls exist:                           │
-│  │       ├── Execute tool (Slack or MCP)                        │
-│  │       ├── Add result to messages                             │
-│  │       └── Call LLM again                                     │
-│  │                                                              │
-│  ├── 6. MEMORY STORAGE (async, background)                      │
-│  │   └── addMemory(conversation) → extract & store facts        │
-│  │                                                              │
-│  └── 7. RETURN RESPONSE                                         │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-#### 3. Tool Execution Flow
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                   TOOL EXECUTION                                 │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  executeTool(name, args, context)                               │
-│  │                                                              │
-│  ├── SLACK TOOLS (handled directly):                            │
-│  │   ├── search_knowledge_base → RAG retrieve()                 │
-│  │   ├── send_message → Slack API                               │
-│  │   ├── get_channel_history → Slack API                        │
-│  │   ├── schedule_message → Slack API                           │
-│  │   ├── set_reminder → Slack API                               │
-│  │   ├── list_channels → Slack API                              │
-│  │   ├── list_users → Slack API                                 │
-│  │   ├── get_my_memories → mem0 getAllMemories()                │
-│  │   ├── remember_this → mem0 addMemory()                       │
-│  │   ├── forget_about → mem0 deleteMemory()                     │
-│  │   └── forget_everything → mem0 deleteAllMemories()           │
-│  │                                                              │
-│  └── MCP TOOLS (routed to MCP servers):                         │
-│      │                                                          │
-│      ├── parseToolName("github_create_issue")                   │
-│      │   └── { serverName: "github", toolName: "create_issue" } │
-│      │                                                          │
-│      └── executeMCPTool(serverName, toolName, args)             │
-│          └── Send JSON-RPC to MCP server process                │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🔄 How It Works
-
-### Message Processing Flow
-
-When a user sends a message, here's the complete flow:
-
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ USER: "Search Slack for bugs we discussed, then create GitHub issues for them" │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                                        ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ STEP 1: SLACK EVENT RECEIVED                                                    │
-│ ────────────────────────────                                                    │
-│ • Slack Bolt.js receives message event                                          │
-│ • Validates: Is this a DM? Is user approved? Is bot mentioned?                  │
-│ • Adds 👀 reaction to show processing                                           │
-│ • Creates/retrieves session for conversation continuity                         │
-│                                                                                 │
-│ Log: "Message received from U050Y4SNQF3 in D0AB0RYJTRR"                         │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                                        ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ STEP 2: MEMORY RETRIEVAL                                                        │
-│ ────────────────────────                                                        │
-│ • Query mem0 for relevant memories about this user                              │
-│ • Semantic search: "What do I know that's relevant to this message?"            │
-│ • Returns: User preferences, past context, stored facts                         │
-│                                                                                 │
-│ Example memories found:                                                         │
-│ • "User's GitHub username is VizuaraAI"                                         │
-│ • "User prefers detailed technical explanations"                                │
-│ • "User is co-founder of Vizuara AI Labs"                                       │
-│                                                                                 │
-│ Log: "Retrieved 3 relevant memories"                                            │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                                        ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ STEP 3: RAG PRE-CHECK                                                           │
-│ ─────────────────────                                                           │
-│ • Analyze message: Does it ask about past discussions?                          │
-│ • Keywords: "discussed", "talked about", "mentioned", "said", etc.              │
-│ • If yes: Query vector store for relevant Slack messages                        │
-│                                                                                 │
-│ • Query: "bugs we discussed"                                                    │
-│ • Vector search across 254 indexed messages                                     │
-│ • Returns top matches with relevance scores                                     │
-│                                                                                 │
-│ Log: "RAG triggered for query"                                                  │
-│ Log: "Retrieved 5 documents in 384ms"                                           │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                                        ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ STEP 4: BUILD LLM CONTEXT                                                       │
-│ ─────────────────────────                                                       │
-│                                                                                 │
-│ Messages array sent to GPT-4o:                                                  │
-│                                                                                 │
-│ [                                                                               │
-│   {                                                                             │
-│     role: "system",                                                             │
-│     content: "You are a helpful AI assistant...                                 │
-│               ## MANDATORY TOOL USAGE...                                        │
-│               You have access to GitHub and Notion via tools..."                │
-│   },                                                                            │
-│   {                                                                             │
-│     role: "system",                                                             │
-│     content: "## What I Remember About You\n                                    │
-│               1. User's GitHub username is VizuaraAI\n                          │
-│               2. User prefers detailed explanations..."                         │
-│   },                                                                            │
-│   {                                                                             │
-│     role: "system",                                                             │
-│     content: "## Relevant Slack History\n                                       │
-│               [Oct 5] @john: Found a bug in the login flow...\n                 │
-│               [Oct 7] @jane: The API timeout issue is critical..."              │
-│   },                                                                            │
-│   { role: "user", content: "What's the weather?" },      // Previous           │
-│   { role: "assistant", content: "I can't check..." },    // conversation       │
-│   { role: "user", content: "Search Slack for bugs..." }  // Current message    │
-│ ]                                                                               │
-│                                                                                 │
-│ + 59 tool definitions attached                                                  │
-│                                                                                 │
-│ Log: "Total tools available: 59 (12 Slack + 47 MCP)"                            │
-│ Log: "Calling LLM with 59 tools"                                                │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                                        ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ STEP 5: LLM DECISION & TOOL CALLS                                               │
-│ ─────────────────────────────────                                               │
-│                                                                                 │
-│ GPT-4o analyzes the request and decides to call tools:                          │
-│                                                                                 │
-│ ┌─────────────────────────────────────────────────────────────────────────────┐ │
-│ │ LLM Response #1:                                                            │ │
-│ │ {                                                                           │ │
-│ │   tool_calls: [                                                             │ │
-│ │     {                                                                       │ │
-│ │       function: "search_knowledge_base",                                    │ │
-│ │       arguments: { query: "bugs", limit: 10 }                               │ │
-│ │     }                                                                       │ │
-│ │   ]                                                                         │ │
-│ │ }                                                                           │ │
-│ └─────────────────────────────────────────────────────────────────────────────┘ │
-│                                        │                                        │
-│                                        ▼                                        │
-│ ┌─────────────────────────────────────────────────────────────────────────────┐ │
-│ │ TOOL EXECUTION: search_knowledge_base                                       │ │
-│ │ • RAG query: "bugs"                                                         │ │
-│ │ • Returns: 10 relevant messages about bugs                                  │ │
-│ │                                                                             │ │
-│ │ Log: "Executing tool: search_knowledge_base"                                │ │
-│ │ Log: "RAG search returned 10 results"                                       │ │
-│ └─────────────────────────────────────────────────────────────────────────────┘ │
-│                                        │                                        │
-│                                        ▼                                        │
-│ ┌─────────────────────────────────────────────────────────────────────────────┐ │
-│ │ LLM Response #2 (with tool results):                                        │ │
-│ │ {                                                                           │ │
-│ │   tool_calls: [                                                             │ │
-│ │     {                                                                       │ │
-│ │       function: "github_create_issue",                                      │ │
-│ │       arguments: {                                                          │ │
-│ │         owner: "VizuaraAI",                                                 │ │
-│ │         repo: "nano-kimi",                                                  │ │
-│ │         title: "Fix login timeout bug",                                     │ │
-│ │         body: "As discussed on Oct 5..."                                    │ │
-│ │       }                                                                     │ │
-│ │     },                                                                      │ │
-│ │     {                                                                       │ │
-│ │       function: "github_create_issue",                                      │ │
-│ │       arguments: { ... another issue ... }                                  │ │
-│ │     }                                                                       │ │
-│ │   ]                                                                         │ │
-│ │ }                                                                           │ │
-│ └─────────────────────────────────────────────────────────────────────────────┘ │
-│                                        │                                        │
-│                                        ▼                                        │
-│ ┌─────────────────────────────────────────────────────────────────────────────┐ │
-│ │ TOOL EXECUTION: github_create_issue (via MCP)                               │ │
-│ │ • Route to MCP client                                                       │ │
-│ │ • MCP client sends JSON-RPC to GitHub server                                │ │
-│ │ • GitHub server calls GitHub API                                            │ │
-│ │ • Returns: { issue_number: 42, url: "..." }                                 │ │
-│ │                                                                             │ │
-│ │ Log: "Executing MCP tool: github/create_issue"                              │ │
-│ └─────────────────────────────────────────────────────────────────────────────┘ │
-│                                        │                                        │
-│                                        ▼                                        │
-│ ┌─────────────────────────────────────────────────────────────────────────────┐ │
-│ │ LLM Response #3 (final):                                                    │ │
-│ │ {                                                                           │ │
-│ │   content: "I searched Slack and found 10 discussions about bugs.           │ │
-│ │             I've created 2 GitHub issues:\n                                 │ │
-│ │             • #42: Fix login timeout bug\n                                  │ │
-│ │             • #43: API response caching issue"                              │ │
-│ │ }                                                                           │ │
-│ └─────────────────────────────────────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                                        ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ STEP 6: MEMORY STORAGE (Background)                                             │
-│ ───────────────────────────────────                                             │
-│                                                                                 │
-│ • After response is sent, analyze conversation for facts                        │
-│ • mem0 extracts: "User asked about bugs in Slack discussions"                   │
-│ • Stores for future context                                                     │
-│                                                                                 │
-│ Log: "Stored 1 memories for user U050Y4SNQF3"                                   │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                                        ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ STEP 7: SEND RESPONSE                                                           │
-│ ─────────────────────                                                           │
-│                                                                                 │
-│ • Remove 👀 reaction                                                            │
-│ • Send formatted response to Slack                                              │
-│ • Thread if needed (long response or existing thread)                           │
-│                                                                                 │
-│ Final message to user:                                                          │
-│ "I searched Slack and found 10 discussions about bugs.                          │
-│  I've created 2 GitHub issues:                                                  │
-│  • #42: Fix login timeout bug                                                   │
-│  • #43: API response caching issue"                                             │
-└─────────────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-### 1. RAG (Retrieval Augmented Generation)
-
-#### What is RAG?
-
-RAG allows the bot to search through historical Slack messages and use them as context for responses. Instead of the LLM making up information, it retrieves real data from your workspace.
-
-#### How RAG Works
-
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                              RAG PIPELINE                                        │
-└─────────────────────────────────────────────────────────────────────────────────┘
-
-                            INDEXING PHASE (Background)
-                            ═══════════════════════════
-
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│    SLACK     │     │   MESSAGE    │     │  EMBEDDING   │     │   VECTOR     │
-│   CHANNELS   │────▶│  EXTRACTOR   │────▶│   MODEL      │────▶│    STORE     │
-│              │     │              │     │              │     │              │
-│ #general     │     │ • Text       │     │ OpenAI       │     │ ChromaDB     │
-│ #dev-team    │     │ • User       │     │ text-embed-  │     │ (Local)      │
-│ #random      │     │ • Timestamp  │     │ 3-small      │     │              │
-│              │     │ • Channel    │     │              │     │ 254 docs     │
-│              │     │ • Thread     │     │ 1536 dims    │     │ indexed      │
-└──────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
-
-                            RETRIEVAL PHASE (Query Time)
-                            ════════════════════════════
-
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│    USER      │     │  EMBEDDING   │     │   VECTOR     │     │   RANKED     │
-│    QUERY     │────▶│   MODEL      │────▶│   SEARCH     │────▶│   RESULTS    │
-│              │     │              │     │              │     │              │
-│ "What bugs   │     │ Same model   │     │ Cosine       │     │ Top 10 most  │
-│  did we      │     │ as indexing  │     │ similarity   │     │ relevant     │
-│  discuss?"   │     │              │     │              │     │ messages     │
-└──────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
-```
-
-#### RAG Configuration
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `RAG_ENABLED` | `true` | Enable/disable RAG |
-| `RAG_EMBEDDING_MODEL` | `text-embedding-3-small` | OpenAI embedding model |
-| `RAG_MAX_RESULTS` | `10` | Max documents to retrieve |
-| `RAG_MIN_SIMILARITY` | `0.3` | Minimum relevance score (0-1) |
-| `RAG_INDEX_INTERVAL_MINUTES` | `60` | How often to re-index |
-
-#### Key Files
-
-- `src/rag/vectorstore.ts` - Vector storage (ChromaDB)
-- `src/rag/embeddings.ts` - OpenAI embeddings
-- `src/rag/indexer.ts` - Background message indexer
-- `src/rag/retriever.ts` - Semantic search
-
----
-
-### 2. Memory System (mem0)
-
-#### What is mem0?
-
-mem0 is a cloud-based memory system that automatically extracts and stores facts from conversations. It enables the bot to remember user preferences, context, and history across sessions.
-
-#### How Memory Works
-
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                            MEMORY PIPELINE                                       │
-└─────────────────────────────────────────────────────────────────────────────────┘
-
-                            STORAGE PHASE (After Response)
-                            ══════════════════════════════
-
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│ CONVERSATION │     │    GPT-4o    │     │    FACT      │     │   MEM0       │
-│              │────▶│    MINI      │────▶│  EXTRACTION  │────▶│   CLOUD      │
-│              │     │              │     │              │     │              │
-│ User: "My    │     │ Analyzes     │     │ Extracted:   │     │ Stores per   │
-│  GitHub is   │     │ conversation │     │ "User's      │     │ user_id      │
-│  VizuaraAI"  │     │ for facts    │     │  GitHub is   │     │              │
-│              │     │              │     │  VizuaraAI"  │     │ Searchable   │
-│ Bot: "Got    │     │              │     │              │     │ via API      │
-│  it!"        │     │              │     │              │     │              │
-└──────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
-
-                            RETRIEVAL PHASE (Before LLM Call)
-                            ═════════════════════════════════
-
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│    USER      │     │   MEM0       │     │  SEMANTIC    │     │  MEMORY      │
-│   MESSAGE    │────▶│   CLOUD      │────▶│   SEARCH     │────▶│  CONTEXT     │
-│              │     │              │     │              │     │              │
-│ "List my     │     │ Query by     │     │ Find         │     │ "User's      │
-│  repos"      │     │ user_id +    │     │ relevant     │     │  GitHub is   │
-│              │     │ semantic     │     │ memories     │     │  VizuaraAI"  │
-└──────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
-                                                                      │
-                                                                      ▼
-                                                              Added to LLM context
-```
-
-#### Memory Types
-
-| Type | Example | How It's Used |
-|------|---------|---------------|
-| **Preferences** | "User prefers concise responses" | Adjusts response style |
-| **Identity** | "User is co-founder of Vizuara" | Personalizes context |
-| **Technical** | "User's GitHub is VizuaraAI" | Pre-fills tool arguments |
-| **Projects** | "User is working on nano-kimi" | Understands context |
-| **Interests** | "User cares about SOP, LOR" | Prioritizes topics |
-
-#### Memory Tools (User-Controlled)
-
-```
-"What do you remember about me?"     → get_my_memories
-"Remember that I prefer Python"      → remember_this
-"Forget about my old project"        → forget_about
-"Forget everything about me"         → forget_everything
-```
-
----
-
-### 3. MCP (Model Context Protocol)
-
-#### What is MCP?
-
-MCP is Anthropic's open standard for connecting AI models to external tools. Instead of hardcoding integrations, MCP provides a standardized protocol for tool discovery and execution.
-
-#### How MCP Works
-
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                              MCP ARCHITECTURE                                    │
-└─────────────────────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                              SLACK BOT PROCESS                                   │
-│                                                                                 │
-│  ┌─────────────────────────────────────────────────────────────────────────┐   │
-│  │                           MCP CLIENT                                     │   │
-│  │                        (src/mcp/client.ts)                               │   │
-│  │                                                                          │   │
-│  │   • Spawns MCP server processes                                          │   │
-│  │   • Discovers available tools                                            │   │
-│  │   • Routes tool calls via JSON-RPC                                       │   │
-│  │   • Handles responses                                                    │   │
-│  └─────────────────────────────────────────────────────────────────────────┘   │
-│                                    │                                            │
-│                    ┌───────────────┴───────────────┐                           │
-│                    │           stdio               │                            │
-│                    │      (stdin/stdout)           │                            │
-│                    ▼                               ▼                            │
-│  ┌──────────────────────────────┐  ┌──────────────────────────────┐           │
-│  │      GITHUB MCP SERVER       │  │      NOTION MCP SERVER       │           │
-│  │                              │  │                              │           │
-│  │  npx @modelcontextprotocol/  │  │  npx @notionhq/              │           │
-│  │      server-github           │  │      notion-mcp-server       │           │
-│  │                              │  │                              │           │
-│  │  26 tools available:         │  │  21 tools available:         │           │
-│  │  • search_repositories       │  │  • search                    │           │
-│  │  • create_issue              │  │  • get_page                  │           │
-│  │  • get_file_contents         │  │  • query_database            │           │
-│  │  • list_pull_requests        │  │  • create_page               │           │
-│  │  • ...                       │  │  • ...                       │           │
-│  └──────────────────────────────┘  └──────────────────────────────┘           │
-│                    │                               │                            │
-└────────────────────┼───────────────────────────────┼────────────────────────────┘
-                     │                               │
-                     ▼                               ▼
-           ┌──────────────────┐            ┌──────────────────┐
-           │   GITHUB API     │            │   NOTION API     │
-           │                  │            │                  │
-           │  api.github.com  │            │  api.notion.com  │
-           └──────────────────┘            └──────────────────┘
-```
-
-#### MCP Initialization Flow
-
-```
-STARTUP:
-────────
-1. Load config (env vars or mcp-config.json)
-2. For each server:
-   a. Spawn process: npx @modelcontextprotocol/server-xxx
-   b. Send: initialize request
-   c. Send: notifications/initialized
-   d. Send: tools/list
-   e. Store discovered tools
-
-TOOL CALL:
-──────────
-1. LLM returns: { tool: "github_create_issue", args: {...} }
-2. Parse: serverName="github", toolName="create_issue"
-3. Find server process
-4. Send JSON-RPC: { method: "tools/call", params: { name, arguments } }
-5. Wait for response
-6. Return result to LLM
-```
-
-#### JSON-RPC Communication
-
-```json
-// Request (Bot → MCP Server)
-{
-  "jsonrpc": "2.0",
-  "id": 1,
-  "method": "tools/call",
-  "params": {
-    "name": "create_issue",
-    "arguments": {
-      "owner": "VizuaraAI",
-      "repo": "nano-kimi",
-      "title": "Fix bug",
-      "body": "Description..."
-    }
-  }
-}
-
-// Response (MCP Server → Bot)
-{
-  "jsonrpc": "2.0",
-  "id": 1,
-  "result": {
-    "content": [
-      {
-        "type": "text",
-        "text": "Created issue #42: https://github.com/..."
-      }
-    ]
-  }
-}
-```
-
----
-
-## 📦 Installation
-
-### Prerequisites
-
-- Node.js 18+
-- npm or yarn
-- Slack workspace (admin access)
-- OpenAI API key
-- GitHub Personal Access Token (for MCP)
-- Notion Integration Token (for MCP)
-- mem0 API key (for memory)
-
-### Step 1: Clone & Install
-
-```bash
-git clone https://github.com/yourusername/slack-ai-assistant-v2.git
-cd slack-ai-assistant-v2
-npm install
-```
-
-### Step 2: Create Slack App
-
-1. Go to [api.slack.com/apps](https://api.slack.com/apps)
-2. Click "Create New App" → "From scratch"
-3. Enable **Socket Mode** (Settings → Socket Mode)
-4. Add **Bot Token Scopes**:
-   - `app_mentions:read`
-   - `channels:history`
-   - `channels:read`
-   - `chat:write`
-   - `im:history`
-   - `im:read`
-   - `im:write`
-   - `reactions:read`
-   - `reactions:write`
-   - `reminders:read`
-   - `reminders:write`
-   - `users:read`
-5. Add **User Token Scopes** (for reminders):
-   - `reminders:read`
-   - `reminders:write`
-6. Install to workspace
-7. Copy tokens:
-   - Bot Token: `xoxb-...`
-   - App Token: `xapp-...`
-   - User Token: `xoxp-...`
-
-### Step 3: Get API Keys
-
-**OpenAI:**
-1. Go to [platform.openai.com](https://platform.openai.com)
-2. Create API key
-
-**GitHub:**
-1. Go to [github.com/settings/tokens](https://github.com/settings/tokens)
-2. Generate new token (classic)
-3. Select scopes: `repo`, `issues`
-
-**Notion:**
-1. Go to [notion.so/my-integrations](https://www.notion.so/my-integrations)
-2. Create new integration
-3. Copy Internal Integration Token
-4. Share pages with the integration
-
-**mem0:**
-1. Go to [app.mem0.ai](https://app.mem0.ai)
-2. Create account and get API key
-
-### Step 4: Configure Environment
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env`:
-```env
-# Slack
-SLACK_BOT_TOKEN=xoxb-your-bot-token
-SLACK_APP_TOKEN=xapp-your-app-token
-SLACK_USER_TOKEN=xoxp-your-user-token
-
-# AI
-OPENAI_API_KEY=sk-your-openai-key
-DEFAULT_MODEL=gpt-4o
-
-# Memory
-MEM0_API_KEY=m0-your-mem0-key
-MEMORY_ENABLED=true
-
-# MCP
-GITHUB_PERSONAL_ACCESS_TOKEN=ghp_your_github_token
-NOTION_API_TOKEN=secret_your_notion_token
-
-# RAG
-RAG_ENABLED=true
-```
-
-### Step 5: Run
-
-```bash
-# Development (with hot reload)
-npm run dev
-
-# Production
-npm run build
-npm start
-```
-
-### Expected Output
-
-```
-✅ Database initialized
-✅ Vector store initialized (254 documents)
-✅ Background indexer started
-✅ Memory system initialized
-✅ MCP initialized: github, notion
-✅ Task scheduler started
-✅ Slack app started
-
-Features enabled:
-  • RAG (Semantic Search): ✅
-  • Long-Term Memory: ✅
-  • MCP (GitHub/Notion): ✅ github, notion
-  • Task Scheduler: ✅
-  • AI Model: gpt-4o
-
-Press Ctrl+C to stop
-```
-
----
-
-## ⚙️ Configuration
-
-### Environment Variables
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `SLACK_BOT_TOKEN` | ✅ | - | Bot OAuth token (xoxb-) |
-| `SLACK_APP_TOKEN` | ✅ | - | App-level token (xapp-) |
-| `SLACK_USER_TOKEN` | ❌ | - | User token for reminders |
-| `OPENAI_API_KEY` | ✅ | - | OpenAI API key |
-| `DEFAULT_MODEL` | ❌ | `gpt-4o` | AI model to use |
-| `MEM0_API_KEY` | ❌ | - | mem0 cloud API key |
-| `MEMORY_ENABLED` | ❌ | `true` | Enable memory system |
-| `GITHUB_PERSONAL_ACCESS_TOKEN` | ❌ | - | GitHub token for MCP |
-| `NOTION_API_TOKEN` | ❌ | - | Notion token for MCP |
-| `RAG_ENABLED` | ❌ | `true` | Enable RAG |
-| `RAG_INDEX_INTERVAL_MINUTES` | ❌ | `60` | Index frequency |
-| `LOG_LEVEL` | ❌ | `info` | Log verbosity |
-
-### MCP Configuration (Optional)
-
-Create `mcp-config.json` for custom MCP settings:
-
-```json
-{
-  "servers": [
-    {
-      "name": "github",
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "$GITHUB_PERSONAL_ACCESS_TOKEN"
-      }
-    },
-    {
-      "name": "notion",
-      "command": "npx",
-      "args": ["-y", "@notionhq/notion-mcp-server"],
-      "env": {
-        "OPENAPI_MCP_HEADERS": "{\"Authorization\": \"Bearer $NOTION_API_TOKEN\", \"Notion-Version\": \"2022-06-28\"}"
-      }
-    }
-  ]
-}
-```
-
----
-
-## 💡 Usage Examples
-
-### Basic Conversations
-
-```
-User: Hello!
-Bot:  Hi! How can I help you today?
-
-User: What can you do?
-Bot:  I can help with:
-      • Searching Slack history for past discussions
-      • Managing GitHub repos, issues, and PRs
-      • Searching and reading Notion pages
-      • Scheduling messages and reminders
-      • Remembering your preferences
-```
-
-### RAG (Slack Search)
-
-```
-User: What did we discuss about the API last week?
-Bot:  Based on Slack history, here's what was discussed:
-
-      [Oct 15] @john: "The API timeout is set to 30s, should increase"
-      [Oct 16] @jane: "Agreed, let's make it configurable"
-      [Oct 17] @john: "Done, deployed to staging"
-
-      Summary: The team discussed API timeout issues and made it configurable.
-```
-
-### Memory
-
-```
-User: Remember that I prefer Python over JavaScript
-Bot:  ✅ Got it! I'll remember that you prefer Python over JavaScript.
-
-------- Later session -------
-
-User: Write a hello world script
-Bot:  Here's a Python hello world (since you prefer Python):
-      
-      print("Hello, World!")
-```
-
-### MCP (GitHub)
-
-```
-User: List my GitHub repos
-Bot:  Here are your repositories:
-      1. nano-kimi - Learn to build nano-kimi from scratch
-      2. Mixture_of_Experts - MoE implementation
-      3. Machine-Learning-Teach-by-Doing
-      ...
-
-User: Create an issue for the login bug
-Bot:  ✅ Created issue #42 in VizuaraAI/nano-kimi:
-      "Login timeout bug"
-      https://github.com/VizuaraAI/nano-kimi/issues/42
-```
-
-### MCP (Notion)
-
-```
-User: Search Notion for project roadmap
-Bot:  Found 3 pages matching "project roadmap":
-      1. Q4 Product Roadmap (last edited 2 days ago)
-      2. Engineering Roadmap 2024
-      3. Roadmap Template
-
-      Would you like me to get the content of any of these?
-```
-
-### Combined (RAG + Memory + MCP)
-
-```
-User: Remember my GitHub is VizuaraAI. Search Slack for bugs we 
-      discussed, then create issues for them.
-
-Bot:  ✅ I'll remember your GitHub username.
-      
-      Searching Slack for bug discussions...
-      Found 10 relevant messages.
-      
-      Creating GitHub issues:
-      • #42: Login timeout bug (from Oct 5 discussion)
-      • #43: API caching issue (from Oct 12 discussion)
-      
-      Created 2 issues in VizuaraAI/nano-kimi!
-```
-
----
-
-## 🔧 Available Tools
-
-### Slack Tools (12)
-
-| Tool | Description |
-|------|-------------|
-| `search_knowledge_base` | Semantic search across indexed Slack messages |
-| `send_message` | Send message to channel or user |
-| `get_channel_history` | Get recent messages from a channel |
-| `schedule_message` | Schedule one-time message |
-| `schedule_recurring_message` | Schedule recurring message |
-| `set_reminder` | Set a reminder |
-| `list_channels` | List all channels |
-| `list_users` | List all users |
-| `get_my_memories` | Show stored memories |
-| `remember_this` | Explicitly store a fact |
-| `forget_about` | Delete specific memories |
-| `forget_everything` | Delete all memories |
-
-### GitHub Tools via MCP (26)
-
-| Tool | Description |
-|------|-------------|
-| `github_search_repositories` | Search for repos |
-| `github_get_repository` | Get repo details |
-| `github_list_issues` | List issues |
-| `github_create_issue` | Create new issue |
-| `github_get_issue` | Get issue details |
-| `github_update_issue` | Update issue |
-| `github_list_pull_requests` | List PRs |
-| `github_create_pull_request` | Create PR |
-| `github_get_file_contents` | Read file from repo |
-| `github_search_code` | Search code |
-| ... and 16 more |
-
-### Notion Tools via MCP (21)
-
-| Tool | Description |
-|------|-------------|
-| `notion_search` | Search all pages |
-| `notion_get_page` | Get page content |
-| `notion_create_page` | Create new page |
-| `notion_update_page` | Update page |
-| `notion_query_database` | Query database |
-| `notion_create_database` | Create database |
-| ... and 15 more |
-
----
-
-## 📁 Project Structure
-
-```
-slack-ai-assistant-v2/
-├── src/
-│   ├── index.ts                 # Main entry point
-│   ├── config/
-│   │   └── index.ts             # Configuration loading
-│   ├── channels/
-│   │   └── slack.ts             # Slack event handlers
-│   ├── agents/
-│   │   └── agent.ts             # AI agent + tool orchestration
-│   ├── memory/
-│   │   └── database.ts          # SQLite for sessions
-│   ├── memory-ai/
-│   │   ├── index.ts             # Memory exports
-│   │   └── mem0-client.ts       # mem0 integration
-│   ├── rag/
-│   │   ├── index.ts             # RAG exports
-│   │   ├── vectorstore.ts       # ChromaDB storage
-│   │   ├── embeddings.ts        # OpenAI embeddings
-│   │   ├── indexer.ts           # Background indexer
-│   │   └── retriever.ts         # Semantic search
-│   ├── mcp/
-│   │   ├── index.ts             # MCP exports
-│   │   ├── client.ts            # MCP client manager
-│   │   ├── config.ts            # MCP configuration
-│   │   └── tool-converter.ts    # MCP → OpenAI tool format
-│   ├── tools/
-│   │   ├── slack-actions.ts     # Slack API wrappers
-│   │   └── scheduler.ts         # Task scheduler
-│   └── utils/
-│       └── logger.ts            # Winston logger
-├── data/                        # Local data (gitignored)
-│   └── vectorstore/             # ChromaDB files
-├── docs/
-│   ├── ARCHITECTURE.md          # Architecture details
-│   ├── RAG.md                   # RAG documentation
-│   ├── MEMORY.md                # Memory documentation
-│   └── MCP.md                   # MCP documentation
-├── scripts/
-│   ├── setup-db.ts              # Database setup
-│   └── run-indexer.ts           # Manual indexing
-├── .env.example                 # Environment template
-├── mcp-config.example.json      # MCP config template
-├── package.json
-├── tsconfig.json
-└── README.md
-```
-
----
-
-## � Cost Analysis
-
-**Monthly operational costs for a team of 50 users with moderate usage:**
-
-### API Cost Breakdown
-
-| Service | Usage | Cost per Unit | Monthly Cost |
-|---------|-------|---------------|--------------|
-| **OpenAI Embeddings** | 10K messages indexed + 1K queries | $0.00002/1K tokens | ~$5.00 |
-| **Anthropic Claude** | ~5K LLM calls (100/day) | $3/$15 per 1M tokens | ~$25.00 |
-| **mem0.ai** | 50 users, 2K memories | Free tier / $29 pro | $0-$29 |
-| **Slack** | Standard plan | $8/user | N/A (existing) |
-| **GitHub/Notion APIs** | Free tier | $0 | $0 |
-| **Infrastructure** | Railway/Render hosting | ~$5-20/month | ~$15.00 |
-
-**Total Monthly Cost: $45-75** (or ~$0.90-1.50 per user)
-
-### Cost Optimizations Implemented
-
-```typescript
-// 1. Smart caching - Avoid redundant embeddings
-if (messageCache.has(messageId)) {
-  return messageCache.get(messageId);
-}
-
-// 2. Batch processing - Reduce API calls
-const embeddings = await openai.embeddings.create({
-  input: messages.slice(0, 100), // Batch up to 100
-  model: "text-embedding-3-small" // Cheaper model
-});
-
-// 3. Rate limiting - Control costs
-const rateLimiter = new RateLimiter({
-  maxRequests: 100,
-  perMinutes: 1
-});
-
-// 4. Fallback to cached results
-if (claudeError) {
-  return getCachedResponse(query);
-}
-```
-
-### Scaling Cost Projection
-
-| Team Size | Monthly Messages | Est. Monthly Cost |
-|-----------|-----------------|-------------------|
-| 10 users | 5K messages | $20-30 |
-| 50 users | 20K messages | $45-75 |
-| 200 users | 80K messages | $150-250 |
-| 1000 users | 400K messages | $600-1000 |
-
-**Cost per conversation: $0.05-0.10** (significantly cheaper than human support)
-
----
-
-## 🛡️ Error Handling & Resilience
-
-### Graceful Degradation Strategy
-
-```typescript
-// Multi-layered fallback system
-async function processMessage(message: string) {
-  try {
-    // Layer 1: Full system with all features
-    const memory = await getMemoryContext(userId);
-    const ragResults = await searchKnowledge(message);
-    const response = await callLLM(message, memory, ragResults);
-    return response;
-    
-  } catch (error) {
-    logger.error('Full system failed, falling back', error);
-    
-    try {
-      // Layer 2: LLM without RAG/Memory
-      return await callLLM(message, null, null);
-      
-    } catch (error) {
-      logger.error('LLM failed, using cached responses', error);
-      
-      // Layer 3: Cached/template responses
-      return getCachedResponse(message) || 
-             "I'm experiencing technical difficulties. Please try again.";
-    }
-  }
-}
-```
-
-### Real Error Handling Examples
-
-#### 1. GitHub API Rate Limit (Most Common)
-
-```typescript
-// Error: API rate limit exceeded (5000/hour)
-async function createGitHubIssue(data: IssueData) {
-  try {
-    const issue = await octokit.issues.create(data);
-    return issue;
-    
-  } catch (error) {
-    if (error.status === 403 && error.message.includes('rate limit')) {
-      logger.warn('GitHub rate limit hit', {
-        resetTime: error.response.headers['x-ratelimit-reset']
-      });
-      
-      // Fallback: Queue for later or use different auth token
-      await queueForRetry(data, {
-        retryAfter: error.response.headers['x-ratelimit-reset']
-      });
-      
-      return {
-        status: 'queued',
-        message: 'GitHub rate limit reached. Issue will be created shortly.'
-      };
-    }
-    
-    throw error; // Re-throw if not rate limit
-  }
-}
-```
-
-#### 2. Vector Search Returns Empty
-
-```typescript
-// Error: No relevant documents found in ChromaDB
-async function searchKnowledge(query: string) {
-  const results = await vectorStore.search(query, { minScore: 0.3 });
-  
-  if (results.length === 0) {
-    logger.warn('RAG search returned no results', { query });
-    
-    // Fallback 1: Lower similarity threshold
-    const fallbackResults = await vectorStore.search(query, { minScore: 0.15 });
-    
-    if (fallbackResults.length > 0) {
-      return fallbackResults;
-    }
-    
-    // Fallback 2: Use keyword search instead
-    logger.info('Falling back to keyword search');
-    return await keywordSearch(query);
-  }
-  
-  return results;
-}
-```
-
-#### 3. Memory Service Unavailable
-
-```typescript
-// Error: mem0 API timeout or 5xx error
-async function getMemories(userId: string) {
-  const timeout = 5000; // 5 second timeout
-  
-  try {
-    const memories = await Promise.race([
-      mem0Client.search(userId, query),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Timeout')), timeout)
-      )
-    ]);
-    
-    return memories;
-    
-  } catch (error) {
-    logger.error('Memory retrieval failed', { userId, error });
-    
-    // Graceful degradation: Continue without memory context
-    return {
-      memories: [],
-      warning: 'Memory system temporarily unavailable'
-    };
-  }
-}
-```
-
-#### 4. LLM Context Length Exceeded
-
-```typescript
-// Error: Token limit exceeded (200K tokens)
-async function callLLM(messages: Message[]) {
-  const tokenCount = estimateTokens(messages);
-  
-  if (tokenCount > 150000) {
-    logger.warn('Context too large, truncating', { tokenCount });
-    
-    // Strategy 1: Summarize older messages
-    const summarized = await summarizeHistory(messages.slice(0, -10));
-    const recent = messages.slice(-10);
-    
-    messages = [
-      { role: 'system', content: summarized },
-      ...recent
-    ];
-  }
-  
-  try {
-    return await anthropic.messages.create({
-      model: 'claude-sonnet-3-5',
-      max_tokens: 4096,
-      messages
-    });
-  } catch (error) {
-    if (error.message.includes('context_length_exceeded')) {
-      // Last resort: Keep only system prompt + last message
-      return await anthropic.messages.create({
-        model: 'claude-sonnet-3-5',
-        messages: [messages[0], messages[messages.length - 1]]
-      });
-    }
-  }
-}
-```
-
-### Monitoring & Observability
-
-```typescript
-// Winston logger with different levels
-logger.info('Message processed successfully', {
-  userId,
-  responseTime: '1.8s',
-  toolsUsed: ['github_create_issue'],
-  memoryStored: true
-});
-
-logger.error('Critical error in message processing', {
-  error: error.message,
-  stack: error.stack,
-  userId,
-  timestamp: new Date().toISOString()
-});
-
-// Metrics tracking
-metrics.increment('messages.processed');
-metrics.timing('response.latency', responseTime);
-metrics.gauge('memory.active_users', activeUsers);
-```
-
----
-
-## 🆚 Comparison vs Alternatives
-
-### Why Build Custom vs Use Existing Solutions?
-
-| Feature | SlackMind | Zapier | Make (Integromat) | n8n | Traditional Bot |
-|---------|-----------|--------|-------------------|-----|-----------------|
-| **Semantic Search** | ✅ RAG with embeddings | ❌ | ❌ | ❌ | ❌ |
-| **Long-Term Memory** | ✅ Persistent context | ❌ | ❌ | ❌ | ❌ |
-| **Natural Language** | ✅ Claude/GPT-4 | ⚠️ Limited | ⚠️ Limited | ⚠️ With plugins | ⚠️ Basic |
-| **Custom Logic** | ✅ Full code control | ❌ Visual only | ❌ Visual only | ⚠️ Limited | ✅ |
-| **Cost (50 users)** | $45-75/mo | $200+/mo | $150+/mo | $50-100/mo | Variable |
-| **Learning Curve** | High (dev skills) | Low | Low | Medium | High |
-| **Customization** | Unlimited | Limited | Limited | Medium | Unlimited |
-| **Self-Hosted** | ✅ Yes | ❌ No | ❌ No | ✅ Yes | ✅ Yes |
-| **Vector Search** | ✅ Native | ❌ | ❌ | ❌ | Requires setup |
-| **Multi-Step Reasoning** | ✅ LLM-powered | ⚠️ Rule-based | ⚠️ Rule-based | ⚠️ Rule-based | Requires coding |
-
-### When to Use Each
-
-**Choose SlackMind if you:**
-- ✅ Need semantic search over historical data
-- ✅ Want AI that remembers context across sessions
-- ✅ Require complex multi-step reasoning
-- ✅ Have development resources
-- ✅ Want full code control and customization
-- ✅ Need self-hosted/on-premise option
-
-**Choose Zapier/Make if you:**
-- ✅ Need quick setup (< 1 hour)
-- ✅ Simple trigger → action workflows
-- ✅ No dev team available
-- ✅ Don't need AI reasoning
-- ✅ Budget for premium pricing
-
-**Choose n8n if you:**
-- ✅ Want visual workflow builder
-- ✅ Need self-hosting option
-- ✅ Some technical capability
-- ✅ Mid-range budget
-
-### Competitive Advantages
-
-**1. Intelligence Layer**
-```
-Zapier: IF message contains "bug" THEN create ticket
-SlackMind: Understands context, finds related discussions, creates comprehensive tickets
-```
-
-**2. Memory & Context**
-```
-Traditional: Every conversation starts fresh
-SlackMind: "You asked about this last week, here's an update..."
-```
-
-**3. Semantic Search**
-```
-Keyword Search: Find "login bug" → Misses "authentication issue", "sign-in error"
-SlackMind: Understands they all mean the same thing
-```
-
-**4. Cost at Scale**
-```
-Zapier at 10K tasks/month: $200+
-SlackMind at 10K tasks: $50-75
-```
-
-### Trade-offs
-
-| Aspect | SlackMind | No-Code Tools |
-|--------|-----------|---------------|
-| **Setup Time** | 2-4 hours | 15-30 minutes |
-| **Maintenance** | Regular updates needed | Mostly automatic |
-| **Flexibility** | Unlimited | Constrained by platform |
-| **Technical Debt** | You own it | Platform handles it |
-| **Data Privacy** | Full control | Shared with vendor |
-
----
-
-## 🗺️ Roadmap
-
-### ✅ Completed (v2.0)
-
-- [x] RAG semantic search with ChromaDB
-- [x] Long-term memory with mem0.ai
-- [x] MCP protocol integration (59 tools)
-- [x] GitHub integration (26 tools)
-- [x] Notion integration (21 tools)
-- [x] Background indexing scheduler
-- [x] Conversation history tracking
-- [x] Error handling & graceful degradation
-- [x] Docker containerization
-- [x] Comprehensive logging
-
-### 🚧 In Progress (v2.1 - Q2 2026)
-
-- [ ] **Multi-modal support** - Process images, PDFs, code snippets
-  - Parse screenshots in Slack
-  - Extract text from documents
-  - Analyze code from GitHub
-  
-- [ ] **Advanced analytics dashboard**
-  - Usage metrics visualization
-  - Cost tracking per user
-  - Tool usage statistics
-  - Response time trends
-
-- [ ] **Conversation summarization**
-  - Auto-summarize long threads
-  - Daily/weekly digest generation
-  - Meeting notes extraction
-
-### 🔮 Planned (v3.0 - Q3 2026)
-
-- [ ] **Voice interface** - Slack Huddle integration
-  - Speech-to-text processing
-  - Voice command execution
-  - Audio response generation
-
-- [ ] **Proactive suggestions**
-  - "You usually check this at 9am..."
-  - "3 PRs need your review"
-  - Context-aware reminders
-
-- [ ] **Team knowledge graph**
-  - Who knows what
-  - Project dependencies
-  - Expertise mapping
-
-- [ ] **Plugin marketplace**
-  - Custom tool development SDK
-  - Community-built integrations
-  - One-click install system
-
-### 🌟 Future Exploration (v4.0+)
-
-- [ ] **Multi-workspace support** - Single bot, multiple Slack workspaces
-- [ ] **Federated search** - Search across Slack, GitHub, Notion simultaneously
-- [ ] **Fine-tuned models** - Custom LLM trained on team data
-- [ ] **Agentic workflows** - Multi-step autonomous task completion
-- [ ] **Blockchain memory** - Immutable context history
-- [ ] **AR/VR integration** - Spatial computing interfaces
-
-### 📊 Feature Voting
-
-Want to influence the roadmap? [Vote on features here](#) or open a GitHub Discussion!
-
-**Most requested features:**
-1. Multi-modal support (23 votes)
-2. Analytics dashboard (18 votes)
-3. Voice interface (15 votes)
-
----
-
-## 👨‍💻 Built By
-
 <div align="center">
-  
-### **Brijesh Kumar**
 
-Software Engineer | AI/ML Enthusiast | Open Source Contributor
+# 🧠 ClawdBot
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-blue?logo=linkedin)](https://linkedin.com/in/brijeshkumar)
-[![GitHub](https://img.shields.io/badge/GitHub-Follow-black?logo=github)](https://github.com/brijeshkumar)
-[![Email](https://img.shields.io/badge/Email-Contact-red?logo=gmail)](mailto:brijesh@example.com)
-[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-orange?logo=google-chrome)](https://brijeshkumar.dev)
+### An AI teammate for Slack that remembers, learns, and tracks what it costs.
+
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white)](package.json)
+[![Claude](https://img.shields.io/badge/Claude-via%20ASU%20CreateAI-D97757?logo=anthropic&logoColor=white)](docs/SETUP.md)
+[![Slack](https://img.shields.io/badge/Slack-Bolt%204-4A154B?logo=slack&logoColor=white)](slack-app-manifest.json)
+[![MCP](https://img.shields.io/badge/MCP-stdio%20%C2%B7%20HTTP%20%C2%B7%20SSE-000000)](docs/TOOLS.md)
+[![SQLite](https://img.shields.io/badge/SQLite-FTS5%20%2B%20vectors-003B57?logo=sqlite&logoColor=white)](docs/KNOWLEDGE.md)
+[![Tests](https://img.shields.io/badge/tests-87%20passing-2ea44f)](tests)
+[![License](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
+
+**Self-hosted Claude agent** · **memory that tidies itself overnight** · **search over your team's history** · **MCP tools with human approval** · **built-in spend limits**
+
+[Quick start](#-quick-start) · [What it does](#-what-it-does) · [Architecture](#-architecture) · [Engineering notes](#-engineering-notes) · [Docs](#-documentation)
 
 </div>
 
-### About Me
+---
 
-I'm a software engineer passionate about building **production-grade AI systems** that solve real-world problems. This project represents 300+ hours of research, development, and iteration to create a truly intelligent assistant.
+```
+you › what did we decide about the billing DB, and who should I ask about the migration?
 
-**Background:**
-- 🎓 Computer Science graduate with focus on Machine Learning
-- 💼 3+ years experience building scalable backend systems
-- 🤖 Deep interest in RAG, LLM orchestration, and agentic AI
-- 🛠️ Strong advocate for clean architecture and maintainable code
+ClawdBot › We decided to move billing to Postgres in Q2 for JSONB and better tooling
+           (decided by Bob, 12 Mar) [#eng thread]. Carol volunteered to own the runbook.
+           For the migration itself, Carol and Bob are the most involved
+           (6 and 4 related conversations).
+           📎 #eng · 2026-03-12   🧠 2 memories · 🔧 search_workspace, who_knows · ⏱ 4.1s · 💸 $0.009
+```
 
-**Why This Project:**
+ClawdBot runs inside your Slack workspace. It answers from your team's own conversations and cites its sources. It keeps a long-term memory, which it cleans up every night, and it can learn new skills from plain-English instructions. It uses your tools through MCP, but asks a person before it changes anything. It also runs scheduled jobs. The models are Claude, reached through **ASU CreateAI**, and all data stays in **one local SQLite file**.
 
-I built SlackMind to showcase my abilities in:
-1. **AI/ML Engineering** - RAG implementation, vector databases, embeddings
-2. **Backend Architecture** - Event-driven design, microservices, API integrations
-3. **Production Engineering** - Error handling, monitoring, cost optimization
-4. **Full-Stack Development** - End-to-end system design and deployment
+## ⚡ By the numbers
 
-### Skills Demonstrated
+<table>
+<tr>
+<td align="center" width="25%"><h2>−48%</h2>input tokens per call<br/><sub>5,880 → 3,031, measured live</sub></td>
+<td align="center" width="25%"><h2>87</h2>offline tests<br/><sub>~4 s, zero network calls</sub></td>
+<td align="center" width="25%"><h2>22</h2>built-in tools<br/><sub>5 always loaded, 17 on demand</sub></td>
+<td align="center" width="25%"><h2>100%</h2>of model calls metered<br/><sub>with CreateAI's own cost figure</sub></td>
+</tr>
+<tr>
+<td align="center"><h2>3</h2>memory layers<br/><sub>core blocks · memories · skills</sub></td>
+<td align="center"><h2>90 days</h2>of Slack history searchable<br/><sub>BM25 + vectors + reranker</sub></td>
+<td align="center"><h2>14 · 300 s</h2>step and time limits<br/><sub>on every agent run</sub></td>
+<td align="center"><h2>1 file</h2>holds all data<br/><sub>no vector DB, no Redis</sub></td>
+</tr>
+</table>
 
-**AI & Machine Learning:**
-- Retrieval Augmented Generation (RAG)
-- Vector embeddings & semantic search
-- LLM prompt engineering & tool use
-- Memory systems & context management
+## 🆚 Why it's different
 
-**Backend Development:**
-- TypeScript/Node.js (ESM, async/await)
-- RESTful API design & integration
-- WebSocket & real-time processing
-- Database design (SQL + Vector)
+Most Slack + LLM bots just pass messages to a model API. ClawdBot behaves more like a teammate who was in the room for every conversation.
 
-**DevOps & Infrastructure:**
-- Docker containerization
-- Environment configuration
-- Logging & observability
-- Background job scheduling
-
-**Software Engineering:**
-- Clean architecture patterns
-- Comprehensive error handling
-- Type-safe development
-- Documentation & testing
-
-### Open to Opportunities
-
-🚀 **Seeking:** Software Engineer, AI/ML Engineer, or Backend Engineer roles
-
-**Ideal role:** Building production AI systems, working with LLMs, scaling infrastructure, or developing developer tools.
-
-**Location:** Remote preferred | Willing to relocate for the right opportunity
-
-**Contact:**
-- 📧 Email: brijesh.kumar@example.com
-- 💼 LinkedIn: [linkedin.com/in/brijeshkumar](https://linkedin.com/in/brijeshkumar)
-- 🐙 GitHub: [github.com/brijeshkumar](https://github.com/brijeshkumar)
-- 🌐 Portfolio: [brijeshkumar.dev](https://brijeshkumar.dev)
+| | Typical Slack + LLM bot | **ClawdBot** |
+|---|---|---|
+| **Memory** | The current thread, or nothing | Three layers of memory that update after every chat and get cleaned up every night |
+| **Knowledge** | What the model learned in training | Searches your Slack history and cites the threads it used |
+| **Tools** | Every tool schema in every prompt | Loads only the tools each message needs, and asks a person before acting |
+| **Cost** | Unknown until the bill arrives | Records the cost of every call, with daily and per-person budgets and a guard on the monthly quota |
+| **Trust** | No way to see how it got an answer | A trace for every answer, memories you can edit, and privacy rules that depend on who is reading |
+| **Hosting** | Someone else's SaaS | Runs on your own machine or in Docker, with one SQLite file |
 
 ---
 
-### Project Stats
+## ✨ What it does
+
+### 🧠 Memory that maintains itself
+
+- **Core blocks** (Letta-style) are always in the prompt: who you are, how you like answers, and what the team is working on.
+- **Long-term memories** are found with hybrid recall: BM25 keyword search plus 1,536-dimension embeddings, merged with Reciprocal Rank Fusion (k = 60). Results are ranked by `0.6 · relevance + 0.2 · recency + 0.2 · importance`.
+- **Memory formation** runs after every chat, on the low-cost model (mem0-style). It adds new facts, updates changed ones and retires facts that are no longer true.
+- **History, not deletion** (Zep-style). An outdated fact is marked invalid and kept, so the bot can still answer "what did we used to think?"
+- **The nightly "dream"** merges near-duplicates (cosine ≥ 0.90), rewrites profiles, forms new insights, archives stale memories, and writes a dream journal you can read:
+  > *"Last night I reviewed 12 memory spaces, merged 4 duplicates, formed 2 new insights, and let go of 7 stale memories."*
+
+### 📚 A team brain, not a chat box
+
+- **Search over your Slack history.** Channels are split into chunks that follow threads, using 20-minute conversation windows. Search combines SQLite FTS5 and vectors, then the CreateAI reranker orders the results. Up to 90 days of history are backfilled, and new messages are indexed as they arrive.
+- **Decision log.** React 📌 to a message, or ask "what did we decide about X?"
+- **Expert finder.** Ask "who knows the most about Terraform?" and it ranks people by how involved they've been in related conversations.
+- **Catch-up digests.** `/clawd catchup` DMs you a summary of what you missed.
+- **Ambient mode.** When a question in a channel goes unanswered, it can offer a past answer from your history.
+- **Re-indexing is cheap.** Embeddings are cached by content hash, so re-indexing text that hasn't changed costs nothing.
+
+### 🤖 An agent with guardrails
+
+- **Parallel tool calls** and **sub-agents** (`delegate`) that research in parallel with read-only access.
+- **Human approval.** An approval card appears before anything posts, schedules or changes. Each tool is classed as read, write or destructive.
+- **Loop guards.** Each run is capped at 14 steps and 300 seconds, repeated identical calls are detected, and the ■ Stop button works mid-run.
+- **Prompt-injection fencing.** Tool results are marked as untrusted data, never treated as instructions. Fetched URLs are guarded against SSRF, and secrets are redacted before anything is stored.
+- **Skills** (`SKILL.md`, procedural memory). Four ship with the bot (`standup-digest`, `incident-retro`, `weekly-update`, `decision-record`). Teach it more in plain English and it saves them as files you can review in git.
+- **Routines.** For example: "every weekday at 9am, summarize #eng into #standup". These are scheduled agent runs that are read-only and post automatically.
+- **MCP.** Paste any `mcpServers` config from Claude Desktop or Claude Code into `mcp.json`. It supports stdio, Streamable HTTP and SSE. Tool annotations decide which actions are reads and which are writes.
+
+### 💸 Cost engineering
+
+Profiling showed that **tool schemas were about 80% of every request's input**, and the gateway has **no prompt caching**. So each message now sends a small core set of tools plus the ones that message needs. Tools are picked by regex triggers, by what was used in the last turn, and by BM25 ranking over tool descriptions:
 
 ```
-📅 Project Duration:        6 months (Sept 2025 - Feb 2026)
-⏱️ Development Hours:       300+ hours
-📝 Lines of Code:           5,000+ (TypeScript)
-🔧 API Integrations:        3 platforms, 59 tools
-📊 Test Coverage:           Planned for v2.1
-⭐ GitHub Stars:            [Star this repo!]
-🍴 Forks:                   Open source & ready to use
+Input tokens per call, short message (measured on aws/claude5_5_sonnet)
+
+before  ██████████████████████████████  5,880 tokens   $0.0132
+after   ███████████████▌                3,031 tokens   $0.0069    −48%
+        tool schemas alone: 4,686 → 1,215 (−74%)
 ```
+
+Every model call (chat, embeddings and rerank) goes into a **spend ledger**. Each entry carries the cost CreateAI reported and is tagged with one of 11 purposes, the person, the channel and the run. These tags pass through async code automatically (`AsyncLocalStorage`). Budgets work in tiers:
+
+| Threshold | What happens |
+|---|---|
+| **80%** of the daily budget | Background work pauses (indexing, memory formation, dreams, ambient mode, routines) |
+| **100%** of the daily budget | New conversations stop for everyone except admins, and admins get a DM |
+| **$1** per person per day | That person's new conversations stop |
+| **125%** of the daily budget | Runaway guard: runs that are already going stop too (admins exempt) |
+| **95% / 100%** of the CreateAI monthly quota | Background work pauses at 95%. At 100% everything stops with a clear message, and nothing retries |
+
+With the defaults ($3 a day), spend tops out at about **$90 a month**, inside a $100 CreateAI staff project budget. `/clawd usage` shows spend by activity, person and model.
+
+### 🔍 Transparent and controllable
+
+- Every answer shows **sources, memories used, tools called, time and cost**, plus a **🔍 How I got this** trace with tokens and cost for each step.
+- The **App Home** tab shows what it remembers about you, with a Forget button next to each item.
+- **Incognito mode** and **forget everything** are one click each.
+- **Privacy depends on who's reading.** Memories are scoped to a user, a channel or the team. Anything learned in a DM or a private channel only appears where everyone reading is allowed to see it.
+
+### 💬 Slack-native
+
+- Works in DMs, @mentions, the **AI assistant side panel** (with suggested prompts and live status) and threads it has already joined, with no need to re-mention it.
+- Answers **stream token by token** through Slack's native streaming, with a live tool timeline and a ■ Stop button.
+- **Reaction shortcuts:** 🧠 saves to team memory · 📌 logs a decision · 🔍 answers from history · 📝 summarizes the thread.
+- Accepts **images** (vision) and **text, code or CSV files**.
 
 ---
 
-## �🐛 Troubleshooting
+## 🏗 Architecture
 
-### Common Issues
+```mermaid
+flowchart LR
+  subgraph Slack
+    DM[DMs / mentions / assistant panel]
+    RX[Reactions 🧠📌🔍📝]
+    HOME[App Home]
+    CH[(Channel messages)]
+  end
 
-#### "MCP server not connected"
+  DM --> TURN[Conversation turn<br/>access · rate limit · budget · files]
+  RX --> TURN
+  TURN --> AGENT
 
-```bash
-# Check if tokens are set
-echo $GITHUB_PERSONAL_ACCESS_TOKEN
-echo $NOTION_API_TOKEN
+  subgraph AGENT[Agent runtime]
+    CTX[Context builder<br/>core blocks · recalled memories<br/>skills index · compacted history]
+    SEL[Tool selection<br/>core + triggers + last turn + BM25]
+    LOOP[Tool loop<br/>parallel calls · approvals<br/>loop guards]
+    SUB[Sub-agents<br/>read-only, parallel]
+    CTX --> SEL --> LOOP --> SUB
+  end
 
-# Test GitHub token
-curl -H "Authorization: token $GITHUB_PERSONAL_ACCESS_TOKEN" https://api.github.com/user
+  LOOP <--> METER[Metered LLM<br/>budget check · spend ledger]
+  METER <--> LLM[ASU CreateAI<br/>/v1 streaming ⇄ /query failover<br/>chat · embeddings · reranker]
+  LOOP --> TOOLS[Tools<br/>Slack · knowledge · memory<br/>skills · routines · web · MCP]
+  TOOLS --> MCP[MCP servers<br/>stdio / HTTP / SSE]
+
+  CH --> IDX[Live indexer<br/>thread-aware chunks] --> KB[(SQLite<br/>FTS5 + vectors)]
+  TOOLS <--> KB
+  AGENT --> MEMW[Memory formation<br/>add · update · invalidate] --> KB
+  CRON[Scheduler<br/>routines · dream · backfill] --> AGENT
+  CRON --> DREAM[Nightly dream<br/>merge · reflect · forget] --> KB
+  AGENT --> TRACE[(Traces · feedback · spend)]
 ```
 
-#### "RAG returns 0 results"
+<details>
+<summary><b>What happens when a message arrives</b></summary>
 
-```bash
-# Check indexed document count in logs
-# Should see: "Vector store initialized (254 documents)"
-
-# Invite bot to more channels
-/invite @YourBotName
-
-# Restart to re-index
-npm run dev
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as Slack user
+  participant S as Slack turn
+  participant B as Budget guard
+  participant A as Agent runtime
+  participant M as Memory and knowledge
+  participant L as CreateAI (Claude)
+  participant T as Tools and MCP
+  U->>S: DM, mention or side panel
+  S->>B: check daily, per-person and monthly budgets
+  B-->>S: ok
+  S->>A: start run (tagged with user, channel, purpose)
+  A->>M: load core blocks and recall memories
+  A->>A: pick tools for this message
+  loop up to 14 steps or 300 s
+    A->>L: stream context and selected tools
+    L-->>A: text, tool calls and reported cost
+    A->>T: run tools in parallel (approval card for writes)
+    T-->>A: results, fenced as untrusted data
+  end
+  A-->>U: streamed answer with sources and trace
+  A-)M: memory formation in the background (Haiku)
 ```
 
-#### "Memory not working"
-
-```
-# Check for this warning in logs:
-"Failed to initialize client: ReferenceError: window is not defined"
-
-# This is a known mem0 package issue - memory still works via API
-```
-
-#### "Bot not responding in channels"
-
-1. Ensure bot is mentioned: `@BotName your message`
-2. Check bot is invited to the channel
-3. Check `ALLOWED_CHANNELS` in config
-
-#### "Tool not being used"
-
-The LLM decides when to use tools. Be explicit:
-```
-❌ "What repos do I have?"
-✅ "Use GitHub to list my repositories"
-✅ "Search my GitHub repos for VizuaraAI"
-```
-
-### Debug Mode
-
-Enable verbose logging:
-```env
-LOG_LEVEL=debug
-```
-
-### Logs to Check
-
-```
-# Startup
-✅ MCP initialized: github, notion     # MCP working
-✅ Vector store initialized (254 docs) # RAG working
-✅ Memory system initialized           # Memory working
-
-# Message processing
-Total tools available: 59 (12 Slack + 47 MCP)  # All tools loaded
-Executing tool: github_create_issue            # Tool being called
-Executing MCP tool: github/create_issue        # MCP routing
-Stored 1 memories for user U050Y4SNQF3         # Memory saving
-```
+</details>
 
 ---
 
-## 🤝 Contributing
+## 🔬 Engineering notes
 
-Contributions are welcome! Please:
+These are things that only turned up when testing against the live gateway. Each one changed the design.
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazing-feature`
-3. Commit changes: `git commit -m 'Add amazing feature'`
-4. Push to branch: `git push origin feature/amazing-feature`
-5. Open a Pull Request
+| Finding | Evidence | What changed |
+|---|---|---|
+| **The gateway has no prompt caching** | A 7,108-token prompt sent twice, with and without `cache_control`, reported 0 cached tokens every time | Per-message tool loading became the main lever for cutting cost (−48% input tokens) |
+| **Bedrock rejects tool history unless tool definitions are sent** | `The toolConfig field must be defined…` returned on every final answer with tools turned off, which broke 100% of step-limit fallbacks | When tools are off, earlier tool turns are rewritten as plain text. `npm run doctor` checks this live |
+| **Cost is reported only on streamed responses** | Non-streamed `/v1` calls and embeddings return no cost; streamed and `/query` calls do | The bot always streams, learns per-model rates from reported costs, and estimates only embeddings |
+| **One token, two APIs** | The service token works on both the OpenAI-compatible `/v1` and the native `/query` | The client uses `/v1` (streaming, native tool calls) and switches to `/query` if `/v1` returns 404, 405 or 501 |
+| **The monthly quota fails differently on each API** | `/v1` returns 429 `rate_limit_exceeded`; `/query` returns HTTP 500 with `error_type: rate_limit` | Both are mapped to one error that is never retried, and admins are told why |
 
-### Development
+---
+
+## 🚀 Quick start
 
 ```bash
-# Install dependencies
 npm install
-
-# Run in development mode
-npm run dev
-
-# Type checking
-npm run typecheck
-
-# Linting
-npm run lint
+cp .env.example .env          # then fill in CREATEAI_ACCESS_TOKEN + Slack tokens
+npm run doctor                # checks CreateAI (both APIs), models, tool calling, budget, embeddings, Slack scopes, MCP
+npm run chat                  # talk to the agent in your terminal (no Slack needed)
+npm run dev                   # run the Slack bot (Socket Mode)
 ```
 
+1. **CreateAI token.** In CreateAI, go to *Project → Profile → API Keys → Request API Key* and put the service token in `CREATEAI_ACCESS_TOKEN`. `npm run doctor` lists the models your token can use. The defaults are `aws/claude5_5_sonnet` for the agent, `aws/claude5_5_haiku` for background work, `openai/te3s` for embeddings and `amazon_rerank` for reranking.
+2. **Slack app.** Create an app *from a manifest* at <https://api.slack.com/apps> using [`slack-app-manifest.json`](slack-app-manifest.json). Install it, then copy the bot token (`xoxb-`) and an app-level token with `connections:write` (`xapp-`).
+3. **Admins.** Put your Slack member ID in `ADMIN_USERS`. Admins approve DM access (`/clawd approve CODE`), get budget alerts and can run admin commands.
+4. **Spend limits.** `DAILY_BUDGET_USD` (default 3), `USER_DAILY_BUDGET_USD` (default 1) and `BACKGROUND_BUDGET_PERCENT` (default 80).
+5. **Invite the bot** to the channels it should know about. It only indexes channels it's in, and never indexes DMs.
+
+Full walkthrough: [docs/SETUP.md](docs/SETUP.md). To run it in Docker instead:
+
+```bash
+docker compose up -d --build
+```
+
+## 💬 Commands
+
+| Command | What it does |
+|---|---|
+| `/clawd help` | Lists everything it can do |
+| `/clawd memory` | Shows your profile and memories |
+| `/clawd forget-me` | Deletes all your personal memories |
+| `/clawd incognito on\|off` | Stops or resumes learning from your chats |
+| `/clawd usage` | Shows spend: your own for today. Admins also see the workspace, top people, models and the CreateAI monthly budget |
+| `/clawd trace [run]` | Shows step by step how an answer was produced, with cost |
+| `/clawd routines` · `/clawd cancel <id>` | Lists or cancels scheduled routines and reminders |
+| `/clawd skills` | Lists skills, built-in and learned |
+| `/clawd ambient on\|off` | Lets it answer unanswered questions in this channel |
+| `/clawd catchup` | DMs you a digest of what you missed |
+| `/clawd status` | Shows health, model, index and spend |
+| `/clawd approve CODE` · `dream` · `index` | Admin only: approve DM access, run the nightly cleanup now, re-index |
+
+In chat you can also type `help` or `reset` (`reset` clears this conversation's history; long-term memory stays).
+
 ---
 
-## 📄 License
+## 🧪 Quality
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+The tests never touch the network. A scripted `FakeLLM` drives the real agent loop end to end against an in-memory SQLite database, and the tests blank the API tokens so they can't reach the real API by accident.
+
+| Suite | Tests | Covers |
+|---|---:|---|
+| `runtime` | 14 | Parallel tools, approvals, read-only runs, step and repeat limits, injection fencing, tool search, sub-agents, abort |
+| `usage` | 15 | Spend ledger, budget tiers, monthly quota, per-person caps, sub-agent cost roll-up, tool loading |
+| `memory` | 13 | Recall scoring and RRF, add/update/invalidate, bi-temporal history, core blocks, privacy scopes, incognito |
+| `createai` | 12 | Tool-history flattening, `/query` request and response, retries, `/v1` → `/query` failover |
+| `misc` | 9 | Routines, pairing, skills, prompt assembly, history compaction, BM25 |
+| `security` | 8 | Secret redaction, mass-mention guard, SSRF guard, Slack markup, MCP risk classification |
+| `knowledge` | 6 | Thread-aware chunking, hybrid search, private-channel access, re-index on edit, expertise |
+| `review-fixes` | 6 | Regression tests for code-review findings: Stop during approval, private-channel memory, lost answers |
+| `responder` | 4 | Native Slack streaming, edit-mode fallback, sources and feedback blocks, errors |
+
+```bash
+npm test            # 87 offline tests, about 4 s
+npm run eval        # 9 real-model evals: tool choice, memory, injection resistance
+npm run typecheck   # strict TypeScript
+npm run doctor      # live end-to-end check of every dependency
+```
+
+## 📈 v2 → v3
+
+v3 is a full rewrite. An audit of v2 found 9 defects, and v3 fixes all of them.
+
+| | v2 | **v3** |
+|---|---|---|
+| Model | OpenAI only (its key was failing with 401) | Claude through ASU CreateAI, with two APIs and automatic failover |
+| Memory | mem0 cloud | Local memory in three layers, cleaned up nightly |
+| Search | JSON-file vector store | SQLite FTS5 + vectors + reranker |
+| MCP tools in each prompt | All 47 every time | Only what the message needs |
+| Agent loop | No limit | 14 steps, 300 s and a repeat guard |
+| Cost tracking | None | Ledger, budgets and quota guard |
+| Tests | None | 87 offline tests and 9 live evals |
+| Size | 19 files · 5.7K lines | 70 modules · 9.3K lines of strict TypeScript |
+
+Also fixed: duplicate replies to mentions, `/reset` not clearing history, anyone being able to approve pairing codes, a hard-coded IST timezone, and the scheduler starting twice.
 
 ---
 
-## 🙏 Acknowledgments
+## 🗂 Project layout
 
-- [Slack Bolt.js](https://slack.dev/bolt-js/) - Slack app framework
-- [OpenAI](https://openai.com/) - LLM and embeddings
-- [mem0](https://mem0.ai/) - Long-term memory
-- [Model Context Protocol](https://modelcontextprotocol.io/) - Tool integration standard
-- [ChromaDB](https://www.trychroma.com/) - Vector database
+```
+src/
+  agent/          runtime (tool loop), prompt, sessions + compaction, events
+  llm/            CreateAI client (/v1 + /query router), metering, pricing, embeddings, reranker
+  tools/          registry (zod → JSON Schema, risk levels), per-message selection, BM25, built-ins
+  memory/         store (hybrid recall, bi-temporal), core blocks, extractor, consolidator ("dream")
+  knowledge/      chunker, indexer (live + backfill), hybrid search, decisions, expertise
+  skills/         SKILL.md loader and skill learning
+  mcp/            MCP config (Claude Desktop format) and SDK client manager
+  slack/          Bolt app, conversation turn, streaming responder, approvals, home, commands,
+                  reactions, ambient mode, files
+  scheduler/      routines, reminders, nightly jobs
+  observability/  run traces, feedback, spend ledger and budgets
+  security/       access control, pairing, rate limits, redaction, outbound sanitizing
+  cli/            chat, doctor, eval, index-now, dream
+skills/           starter skills + learned/
+evals/            real-model eval cases
+tests/            offline test suite (scripted fake LLM + in-memory SQLite)
+```
 
----
+## 📚 Documentation
 
-<p align="center">
-  Built with ❤️ for productive Slack workspaces
-</p>
+- [docs/SETUP.md](docs/SETUP.md): installation, CreateAI, Slack app, spend limits, troubleshooting
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the agent loop, streaming, approvals, tracing, spend and budgets
+- [docs/MEMORY.md](docs/MEMORY.md): memory layers, recall scoring, consolidation, privacy
+- [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md): indexing, hybrid search, decisions, ambient mode
+- [docs/TOOLS.md](docs/TOOLS.md): tool calling, tool loading, MCP, skills, routines
+- [CHANGELOG.md](CHANGELOG.md): everything new in v3
+
+## 🛡 Responsible use (ASU)
+
+Use only approved ASU accounts and CreateAI tokens, and only for authorized university purposes. Don't give the bot access to channels or tools whose data isn't cleared for AI processing. When in doubt, check the ASU Data Classification Tool. The bot redacts secrets before storing anything and never indexes DMs. Knowledge from a private channel stays visible only to members of that channel. Every write action can require human approval (`APPROVAL_MODE=smart` by default). You are still responsible for reviewing what it produces.
+
+## License
+
+[MIT](LICENSE)
