@@ -21,6 +21,12 @@
 
 ---
 
+## The hard part
+
+A Slack bot that answers questions is easy. A teammate is much harder. It has to remember what people told it last month without leaking a private-channel fact into a public thread. It has to find the one thread where a decision was made, among thousands of messages. It has to act through tools without posting anything a person didn't approve. And it has to do all of this on a fixed university budget, through a gateway that offers no prompt caching and reports cost on only some calls.
+
+ClawdBot is built around those limits: [memory that maintains itself](#-memory-that-maintains-itself), [search over your team's history](#-a-team-brain-not-a-chat-box), [tools behind human approval](#-an-agent-with-guardrails) and [cost engineering](#-cost-engineering).
+
 ```
 you › what did we decide about the billing DB, and who should I ask about the migration?
 
@@ -341,3 +347,20 @@ Use only approved ASU accounts and CreateAI tokens, and only for authorized univ
 ## License
 
 [MIT](LICENSE)
+
+---
+
+## 🧩 Part of a series on agents that take actions
+
+|  |  |
+|---|---|
+| [**SlackAgent**](https://github.com/Brijesh03032001/SlackAgent) | A Slack teammate with self-maintaining memory, team search, approval-gated tools and spend budgets  ←  **you are here** |
+| [**Aria**](https://github.com/Brijesh03032001/Aria) | 5 agents behind a LangGraph supervisor, gated on spoken confirmation |
+| [**FoodPilot AI**](https://github.com/Brijesh03032001/foodai) | A ReAct copilot plus a validator the LLM cannot talk past |
+| [**TrustMed-AI**](https://github.com/Brijesh03032001/TrustmedAi) | Retrieval you can audit, with an evaluation suite behind it |
+
+How I build these, end to end → **[github.com/Brijesh03032001](https://github.com/Brijesh03032001)**
+
+---
+
+**Built by [Brijesh Kumar](https://github.com/Brijesh03032001)** · [Portfolio](https://brijeshbuilds.com) · [LinkedIn](https://linkedin.com/in/brijeshkumar03)
